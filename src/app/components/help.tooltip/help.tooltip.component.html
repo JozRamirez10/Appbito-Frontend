@@ -1,0 +1,12 @@
+<button type="button" class="btn-help-icon" aria-label="Help" (click)="open($event)">
+  <ion-icon name="help-circle-outline"></ion-icon>
+</button>
+
+<ion-popover [isOpen]="isOpen()" [event]="popoverEvent()" (didDismiss)="isOpen.set(false)" side="bottom"
+  alignment="center" class="appbito-popover">
+  <ng-template>
+    <div class="appbito-popover-body">
+      {{ message() }}
+    </div>
+  </ng-template>
+</ion-popover>
