@@ -1,142 +1,189 @@
-<ion-content>
-    <div class="safe-area-top safe-area-bottom">
+<ion-content class="appbito-content">
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
 
-        <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
-            <ion-refresher-content></ion-refresher-content>
-        </ion-refresher>
+  <div class="app-page">
+    <div class="app-container">
 
-        <ion-card>
-            <ion-card-header>
-                <ion-row class="ion-justify-content-between">
+      <!-- Top Header -->
+      <header class="app-header">
+        <div>
+          <div class="app-brand">
+            <h1 class="app-title">Appbito</h1>
+            <span class="app-accent-dot"></span>
+          </div>
+          <p class="app-subtitle">
+            {{ todayDate() | date:'fullDate' }}
+          </p>
+        </div>
 
-                    <ion-col class="ion-align-self-end">
-                        <h4 class="ion-margin-start text-white">Daily Habits</h4>
-                    </ion-col>
+        <nav class="app-nav">
+          <button type="button" [routerLink]="['/listHabits']" title="All habits" class="btn-secondary">
+            <ion-icon name="list-outline" class="text-xl"></ion-icon>
+            <span class="btn-label">Habits</span>
+          </button>
 
-                    <ion-col size="auto" class="ion-align-self-center">
-                        <ion-button color="warning" class="ion-margin-end" [routerLink]="['/user']">
-                            <ion-icon class="icon-white" slot="icon-only" name="person-sharp"></ion-icon>
-                        </ion-button>
+          <button type="button" [routerLink]="['/habit', 'create']" title="New habit" class="btn-primary">
+            <ion-icon name="add-outline" class="text-xl"></ion-icon>
+            <span class="btn-label">New</span>
+          </button>
 
-                        <ion-button color="primary" class="ion-margin-end" [routerLink]="['/listHabits']">
-                            <ion-icon class="icon-white" slot="icon-only" name="list-sharp"></ion-icon>
-                        </ion-button>
+          <button type="button" [routerLink]="['/user']" title="Profile" class="btn-icon-round">
+            <ion-icon name="person-outline" class="text-lg"></ion-icon>
+          </button>
+        </nav>
+      </header>
 
-                        <ion-button color="success" [routerLink]="['/habit', 'create']">
-                            <ion-icon class="icon-white" slot="icon-only" name="add-sharp"></ion-icon>
-                        </ion-button>
-                    </ion-col>
+      <!-- Main Responsive Grid -->
+      <div class="dashboard-grid">
 
-                </ion-row>
-            </ion-card-header>
+        <!-- Left Column: Daily Habits -->
+        <section class="app-card col-habits">
+          <div class="app-card-header">
+            <div class="app-card-heading">
+              <h2 class="app-card-title">Today's Habits</h2>
+              <app-help-tooltip />
+            </div>
 
-            <ion-card-content>
-                <ion-grid>
-                    <ion-row class="ion-margin">
-                        <h4 class="fst-italic text-white">
-                            {{todayDate() | date:'fullDate'}}
-                        </h4>
-                    </ion-row>
+            @if (!habitState.isLoading() && dailyHabits().length > 0) {
+              <span class="badge-counter" [class.is-completed]="isAllCompleted()">
+                @if (isAllCompleted()) {
+                  <ion-icon name="checkmark-circle" class="text-sm text-rose-400"></ion-icon>
+                }
+                {{ completedCount() }} / {{ dailyHabits().length }}
+              </span>
+            }
+          </div>
 
-                    @if (habitState.isLoading()) {
-                        <ion-row class="ion-justify-content-center ion-margin-bottom">
-                            <ion-spinner name="circles"></ion-spinner>
-                        </ion-row>
-                    } @else {
-                        @if(dailyHabits().length > 0){
-                            <ion-list class="mb-2">
-                                @for (dailyHabit of dailyHabits(); track dailyHabit.id) {
+          @if (!habitState.isLoading() && dailyHabits().length > 0) {
+            <div class="progress-track">
+              <div
+                class="progress-fill"
+                [class.is-completed]="isAllCompleted()"
+                [style.width.%]="completionPercentage()"
+              ></div>
+            </div>
+          }
 
-                                    @let checked = isChecked(dailyHabit);
-                                    @let note = hasNote(dailyHabit);
+          @if (habitState.isLoading()) {
+            <div class="app-spinner">
+              <ion-spinner name="crescent"></ion-spinner>
+            </div>
+          } @else {
+            @if (dailyHabits().length > 0) {
+              <div class="habits-list">
+                @for (dailyHabit of dailyHabits(); track dailyHabit.id) {
+                  @let checked = isChecked(dailyHabit);
+                  @let note = hasNote(dailyHabit);
+                  @let times = getTimesPerformed(dailyHabit);
 
-                                    <ion-item lines="full">
-                                        <ion-checkbox slot="start" [value]="dailyHabit.id" [id]="'check-' + dailyHabit.id"
-                                            (ionChange)="onDailyHabitDone($event, dailyHabit)"
-                                            [checked]="checked"
-                                            >
-                                        </ion-checkbox>
-                                        <ion-label>
-                                            {{dailyHabit.name}}
-                                            @if (note) {
-                                                <ion-icon name="reader-outline" color="warning"></ion-icon>
-                                            }
-                                        </ion-label>
+                  <div
+                    appLongPress
+                    (shortClick)="onToggleHabit(dailyHabit)"
+                    (longPress)="openDetailModal(dailyHabit)"
+                    (contextmenu)="$event.preventDefault(); openDetailModal(dailyHabit)"
+                    class="habit-row"
+                    [class.is-checked]="checked"
+                  >
+                    <div [id]="'check-' + dailyHabit.id" class="habit-check">
+                      <ion-icon name="checkmark-outline"></ion-icon>
+                    </div>
 
-                                        @if (dailyHabit.streak !== undefined && dailyHabit.streak !== null) {
-                                            <ion-badge class="badge-pill">{{dailyHabit.streak}}</ion-badge>
-                                        }
+                    <div class="habit-info">
+                      <p class="habit-name">{{ dailyHabit.name }}</p>
 
-                                        <ion-button slot="end" color="secondary" class="ms-1"
-                                            (click)="openDetailModal(dailyHabit)"
-                                            (keyup.enter)="openDetailModal(dailyHabit)"
-                                            tabindex="0">
-                                            <ion-icon class="icon-white" slot="icon-only" name="newspaper-sharp"></ion-icon>
-                                        </ion-button>
-
-                                        <ion-button slot="end" color="medium" class="ms-1" [routerLink]="['/habit', dailyHabit.id, 'view']">
-                                            <ion-icon class="icon-white" slot="icon-only" name="ellipsis-horizontal-sharp"></ion-icon>
-                                        </ion-button>
-                                    </ion-item>
-                                }
-                            </ion-list>
-                        } @else {
-                            <ion-card color="warning">
-                                <ion-card-content>
-                                    There are not habits for today.
-                                </ion-card-content>
-                            </ion-card>
+                      <div class="habit-meta">
+                        @if (dailyHabit.streak !== undefined && dailyHabit.streak !== null) {
+                          <span class="badge-streak">
+                            <ion-icon name="flame" class="text-xs"></ion-icon>
+                            {{ dailyHabit.streak }}
+                          </span>
                         }
-                    }
-                </ion-grid>
-            </ion-card-content>
-        </ion-card>
 
+                        @if (times > 1) {
+                          <span class="badge-times">{{ times }}x</span>
+                        }
+
+                        @if (note) {
+                          <span title="Has note for today" class="badge-note">
+                            <ion-icon name="document-text-outline" class="text-xs"></ion-icon>
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      [routerLink]="['/habit', dailyHabit.id, 'view']"
+                      (pointerdown)="$event.stopPropagation()"
+                      (click)="$event.stopPropagation()"
+                      title="Habit details"
+                      class="btn-ghost-icon habit-action"
+                    >
+                      <ion-icon name="ellipsis-horizontal" class="text-lg"></ion-icon>
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="app-empty-state">
+                <p class="empty-title">No habits scheduled for today</p>
+                <p class="empty-subtitle">Enjoy your free day or create a new habit to get started.</p>
+              </div>
+            }
+          }
+        </section>
+
+        <!-- Right Column: Analytics (Weekly & Monthly) -->
         @if (habits().length > 0) {
-            <ion-card>
-                <ion-card-header>
-                    <ion-row class="ion-justify-content-between">
-                        <ion-col class="ion-align-self-end">
-                            <h4 class="ion-margin-start text-white">Weekly Progress</h4>
-                        </ion-col>
-                    </ion-row>
-                </ion-card-header>
+          <div class="col-analytics">
+            <section class="app-card">
+              <div class="app-card-header">
+                <div class="app-card-heading">
+                  <ion-icon name="calendar-outline" class="app-card-icon"></ion-icon>
+                  <h2 class="app-card-title">Weekly Progress</h2>
+                  <app-help-tooltip />
+                </div>
+              </div>
+              <app-calendar-week-progress
+                (openDetail)="handleOpenDetailFromCalendar($event)"
+              />
+            </section>
 
-                <ion-card-content>
-                    <app-calendar-week-progress
-                    (openDetail)="handleOpenDetailFromCalendar($event)"
-                    />
-                </ion-card-content>
-            </ion-card>
-
-            <ion-card>
-                <ion-card-header>
-                    <ion-row>
-                        <ion-col>
-                            <h4 class="ion-margin-start text-white">Monthly Progress</h4>
-                        </ion-col>
-                    </ion-row>
-                </ion-card-header>
-
-                <ion-card-content>
-                    <app-chart-month-progress/>
-                </ion-card-content>
-
-            </ion-card>
+            <section class="app-card">
+              <div class="app-card-header">
+                <div class="app-card-heading">
+                  <ion-icon name="stats-chart-outline" class="app-card-icon"></ion-icon>
+                  <h2 class="app-card-title">Monthly Progress</h2>
+                </div>
+              </div>
+              <app-chart-month-progress />
+            </section>
+          </div>
         }
+
+      </div>
     </div>
+  </div>
 </ion-content>
 
-<ion-modal #modal [isOpen]="isOpen()" (didDismiss)="isOpen.set(false)" [initialBreakpoint]="0.75"
- [breakpoints]="[0, 0.75]">
+<ion-modal
+  #modal
+  [isOpen]="isOpen()"
+  (didDismiss)="isOpen.set(false)"
+  [initialBreakpoint]="0.75"
+  [breakpoints]="[0, 0.75]"
+  class="appbito-sheet-modal"
+>
   <ng-template>
     @if (selectedHabit()) {
-        <app-detail-habit-progress
-            [edit]="true"
-            [habitId]="selectedHabit()!.id"
-            [day]="selectedDate()"
-            [monthProgress]="selectedHabit()!.progress"
-        />
+      <app-detail-habit-progress
+        [edit]="true"
+        [habitId]="selectedHabit()!.id"
+        [day]="selectedDate()"
+        [monthProgress]="selectedHabit()!.progress"
+      />
     }
   </ng-template>
 </ion-modal>
