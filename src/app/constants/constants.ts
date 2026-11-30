@@ -185,3 +185,7 @@ export const APP = {
     MAX_IMAGE_SIZE_MB: 2,
     ALLOWED_IMAGE_TYPES: ['image/png', 'image/jpeg', 'image/jpg']
 } as const;
+
+export const UI_HINTS = {
+    HABIT_INTERACTION: 'Tap to toggle · Hold or right-click to edit count & notes'
+} as const;

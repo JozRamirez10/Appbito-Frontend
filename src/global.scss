@@ -1,18 +1,3 @@
-/*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
- */
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
 
@@ -22,35 +7,36 @@
 @import "@ionic/angular/css/typography.css";
 @import "@ionic/angular/css/display.css";
 
-/* Optional CSS utils that can be commented out */
+/* Optional CSS utils (se pueden ir quitando cuando migremos todas las vistas) */
 @import "@ionic/angular/css/padding.css";
 @import "@ionic/angular/css/float-elements.css";
 @import "@ionic/angular/css/text-alignment.css";
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
-
+/* Ionic Dark Mode */
 @import "@ionic/angular/css/palettes/dark.always.css";
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-// @import '@ionic/angular/css/palettes/dark.system.css';
 
-@import './utils.scss';
+/* Tailwind CSS (después de Ionic para que sus utilidades tengan prioridad) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ion-background-color: #0f0f0f;
+  --ion-text-color: #f5f5f5;
+}
 
 body {
   background-color: var(--ion-background-color);
   color: var(--ion-text-color);
 }
 
-/**
-    Styles
-**/
+ion-content.appbito-content {
+  --background: #0f0f0f;
+}
 
+/* Safe areas para APK / notch */
 .safe-area-top {
   padding-top: var(--ion-safe-area-top) !important;
 }
@@ -59,104 +45,244 @@ body {
   padding-bottom: var(--ion-safe-area-bottom) !important;
 }
 
-.full-width-card{
-    width: 100%;
-    max-width: 100%;
-}
-
-.icon-white{
-    color: white;
-}
-
-.card-center{
-    margin: 0 auto;
-}
-
-.text-center{
-    text-align: center;
-}
-
-.card-content{
-    background-color: #131313;
-    padding: 1rem 0;
-    border-radius: 5px;
-}
-
-.text-white{
-    color: white !important;
-}
-
-.text-bold{
-    font-weight: bold;
-}
-
-.style-toast{
-    margin-top: 1rem;
-    text-align: center;
-    // color: white;
-}
-
-.alert-button-cancel {
-  color: #d33;
+/* Utilidades usadas por componentes de Ionic (Toasts / Alerts) */
+.style-toast {
+  margin-top: 1rem;
+  text-align: center;
 }
 
 .alert-button-confirm {
-  color: #3085d6;
+  color: #f43f5e;
 }
 
-// Calendar
+.alert-button-cancel {
+  color: #a3a3a3;
+}
 
-.calendar{
-    padding: 10px;
-    background-color: #2c2c34;
-    color: #ffff;
-    border-radius: 10px;
-    text-align: center;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+ion-popover.appbito-popover {
+  --background: #242424;
+  --backdrop-opacity: 0;
+  --box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+  --max-width: 240px;
+
+  &::part(content) {
+    border: 1px solid #383838;
+    border-radius: 0.75rem;
+  }
+}
+
+.appbito-popover-body {
+  padding: 0.625rem 0.75rem;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e5e5e5;
+}
+
+/* -------------------------------------------------------------------------
+ * APPBITO DESIGN SYSTEM (Reutilizable en todas las vistas)
+ * ------------------------------------------------------------------------- */
+@layer components {
+  /* Estructura base de página */
+  .app-page {
+    @apply min-h-full bg-[#0f0f0f] text-neutral-100;
+    padding-top: var(--ion-safe-area-top) !important;
+    padding-bottom: var(--ion-safe-area-bottom) !important;
+  }
+
+  .app-container {
+    @apply mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8;
+  }
+
+  /* Encabezado superior */
+  .app-header {
+    @apply mb-6 flex items-center justify-between gap-4 border-b border-[#262626] pb-5;
+  }
+
+  .app-brand {
+    @apply flex items-center gap-2;
+  }
+
+  .app-title {
+    @apply text-2xl font-bold tracking-tight text-white sm:text-3xl;
+  }
+
+  .app-accent-dot {
+    @apply h-2 w-2 rounded-full bg-rose-500;
+  }
+
+  .app-subtitle {
+    @apply mt-0.5 text-sm capitalize text-neutral-400;
+  }
+
+  .app-nav {
+    @apply flex items-center gap-2 sm:gap-2.5;
+  }
+
+  /* Botones */
+  .btn-primary {
+    @apply flex h-10 items-center justify-center gap-1.5 rounded-xl bg-rose-500 px-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 transition hover:bg-rose-400 active:scale-95 sm:px-4;
+  }
+
+  .btn-secondary {
+    @apply flex h-10 items-center justify-center gap-2 rounded-xl border border-[#262626] bg-[#191919] px-2.5 text-sm font-medium text-neutral-300 transition hover:border-neutral-700 hover:bg-[#222222] hover:text-white active:scale-95 sm:px-3.5;
+  }
+
+  .btn-icon-round {
+    @apply flex h-10 w-10 items-center justify-center rounded-full border border-[#262626] bg-[#191919] text-neutral-300 transition hover:border-neutral-700 hover:bg-[#222222] hover:text-white active:scale-95;
+  }
+
+  .btn-ghost-icon {
+    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-800 hover:text-white active:scale-95;
+  }
+
+  .btn-help-icon {
+    @apply inline-flex h-6 w-6 items-center justify-center rounded-full text-base text-neutral-500 transition hover:bg-neutral-800 hover:text-neutral-200 active:scale-95;
+  }
+
+  .btn-label {
+    @apply hidden sm:inline;
+  }
+
+  /* Tarjetas / Paneles */
+  .app-card {
+    @apply min-w-0 rounded-2xl border border-[#262626] bg-[#191919] p-4 shadow-xl shadow-black/30 sm:p-5;
+  }
+
+  .app-card-header {
+    @apply mb-4 flex items-center justify-between gap-2;
+  }
+
+  .app-card-heading {
+    @apply flex items-center gap-2;
+  }
+
+  .app-card-title {
+    @apply text-base font-semibold tracking-tight text-white;
+  }
+
+  .app-card-icon {
+    @apply text-lg text-rose-500;
+  }
+
+  /* Badges e indicadores */
+//   .badge-counter {
+//     @apply inline-flex items-center gap-1 rounded-full border border-[#262626] bg-[#0f0f0f] px-2.5 py-0.5 text-xs font-semibold text-neutral-200 transition-all duration-300;
+
+//     &.is-completed {
+//       @apply border-rose-500/40 bg-rose-500/15 text-rose-300 shadow-sm shadow-rose-500/20;
+//     }
+//   }
+
+//   .badge-streak {
+//     @apply inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 font-medium text-rose-400;
+//   }
+
+//   .badge-times {
+//     @apply rounded-md border border-neutral-700 bg-[#242424] px-1.5 py-0.5 text-[11px] font-semibold text-neutral-300;
+//   }
+
+//   .badge-note {
+//     @apply inline-flex items-center rounded-md bg-neutral-800 p-1 text-neutral-300;
+//   }
+
+.badge-counter {
+    @apply inline-flex items-center gap-1 rounded-full border border-[#262626] bg-[#0f0f0f] px-2.5 py-0.5 text-xs font-semibold text-neutral-200 transition-all duration-300;
+
+    &.is-completed {
+      @apply border-rose-500/40 bg-rose-500/15 text-rose-300;
+    }
+  }
+
+  .badge-streak {
+    @apply inline-flex items-center gap-1 rounded-md bg-orange-400/15 px-1.5 py-0.5 font-medium text-orange-400;
+  }
+
+  .badge-times {
+    @apply rounded-md border border-rose-500/35 bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-rose-300;
+  }
+
+  .badge-note {
+    @apply inline-flex items-center rounded-md bg-violet-400/15 p-1 text-violet-300;
+  }
+
+  /* Estados de carga y vacío */
+  .app-spinner {
+    @apply flex justify-center py-10;
+
+    ion-spinner {
+      @apply text-rose-500;
+    }
+  }
+
+  .app-empty-state {
+    @apply rounded-xl border border-dashed border-[#262626] bg-[#0f0f0f]/50 px-4 py-8 text-center;
+
+    .empty-title {
+      @apply text-sm font-medium text-neutral-300;
+    }
+
+    .empty-subtitle {
+      @apply mt-1 text-xs text-neutral-500;
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * LEGACY: Mantener temporalmente hasta migrar los demás componentes.
+ * Iremos borrando estas clases conforme actualicemos cada vista.
+ * ------------------------------------------------------------------------- */
+.full-width-card { width: 100%; max-width: 100%; }
+.icon-white { color: white; }
+.card-center { margin: 0 auto; }
+.card-content { background-color: #131313; padding: 1rem 0; border-radius: 5px; }
+.text-bold { font-weight: bold; }
+
+// Calendar (se eliminará al migrar calendar-week-progress y habit-detail)
+.calendar {
+  padding: 10px;
+  background-color: #2c2c34;
+  color: #ffff;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
 .calendar-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .table-responsive .table,
 .table-responsive .table th,
 .table-responsive .table td {
-    background-color: #2c2c34 !important;
-    color: white;
-}
-
-.table-responsive .table,
-.table-responsive .table th,
-.table-responsive .table td {
+  background-color: #2c2c34 !important;
+  color: white;
   border-color: #32323a !important;
 }
 
 .table-responsive .table tbody tr:last-child td {
-    border-bottom: none !important;
+  border-bottom: none !important;
 }
 
 .days div, .days-habit div {
-    padding: 10px;
-    border-radius: 5px;
+  padding: 10px;
+  border-radius: 5px;
 }
 
 .table-responsive table.table tbody.days td.selected,
-.days td.selected, .days-habit  td.selected {
-    background-color: #8a4eff !important;
-    color: #fff;
+.days td.selected, .days-habit td.selected {
+  background-color: #8a4eff !important;
+  color: #fff;
 }
 
-.days div.done, .days-habit div.done{
-    background-color: #ff4e4e !important;
-    color: #fff;
-    /* height: 100%; */
+.days div.done, .days-habit div.done {
+  background-color: #ff4e4e !important;
+  color: #fff;
 }
 
 .table-responsive table.table tbody.days td.day:hover,
-.days td.day:hover, .days-habit td.day:hover{
-    background-color: #4e4e5c !important;
-    cursor: pointer;
+.days td.day:hover, .days-habit td.day:hover {
+  background-color: #4e4e5c !important;
+  cursor: pointer;
 }
