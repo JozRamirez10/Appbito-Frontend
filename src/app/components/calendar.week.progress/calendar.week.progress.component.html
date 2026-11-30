@@ -1,62 +1,134 @@
-<div class="calendar">
-  <div class="calendar-header">
-    <ion-button fill="clear" color="dark" (click)="changeWeek(-1)">
-      <ion-icon slot="icon-only" name="caret-back-outline"></ion-icon>
-    </ion-button>
+<div class="week-calendar">
 
-    <ion-text>{{monthNames[currentDay().getMonth()]}} {{currentDay().getFullYear()}}</ion-text>
+  <!-- Week Navigation Header -->
+  <div class="app-toolbar">
+    <button
+      type="button"
+      class="btn-ghost-icon"
+      title="Previous week"
+      (click)="changeWeek(-1)"
+    >
+      <ion-icon name="chevron-back-outline" class="text-lg"></ion-icon>
+    </button>
 
-    <ion-button fill="clear" color="dark" (click)="changeWeek(1)">
-      <ion-icon slot="icon-only" name="caret-forward-outline"></ion-icon>
-    </ion-button>
+    <div class="week-title-group">
+      <span class="app-toolbar-title">
+        {{ monthNames[currentDay().getMonth()] }} {{ currentDay().getFullYear() }}
+      </span>
+
+      @if (!isCurrentWeek()) {
+        <button type="button" class="btn-today" (click)="goToCurrentWeek()">
+          <ion-icon name="today-outline"></ion-icon>
+          <span>Today</span>
+        </button>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="btn-ghost-icon"
+      title="Next week"
+      (click)="changeWeek(1)"
+    >
+      <ion-icon name="chevron-forward-outline" class="text-lg"></ion-icon>
+    </button>
   </div>
 
-  <div class="table-responsive">
-    <table class="table table-striped-columns text-center align-middle">
-      <thead>
-        <tr>
-          <th>Habit</th>
-          @for (day of weekDaysHeader(); track $index) {
-            <th>{{ day }}</th>
-          }
-        </tr>
-      </thead>
-      <tbody class="days-habit">
-        @for (habit of habits(); track habit.id) {
-          <tr>
-            <td>{{ habit.name }}</td>
-            @for (day of daysInWeek(); track day.getTime()) {
+  <!-- Unified Matrix Container -->
+  <div class="app-matrix">
 
-              @let done = getDoneCount(day, habit);
-              @let note = hasNoteData(day, habit);
-              @let today = isToday(day);
+    <!-- Column Headers -->
+    <div class="week-grid-cols app-matrix-header">
+      <span class="app-col-label">Habit</span>
+      <span class="app-col-label">
+        <span class="label-short">Σ</span>
+        <span class="label-full">Total</span>
+      </span>
 
-              <td class="day" tabindex="0"
-                [class.selected]="today"
-                (click)="openDetailModal(habit, day)"
-                (keyup.enter)="openDetailModal(habit, day)">
+      <div class="week-days-grid">
+        @for (day of weekDays(); track day.dateStr; let i = $index) {
+          <div class="day-header" [class.is-today]="day.isToday">
+            <span class="day-name label-short">{{ weekdays[i].slice(0, 1) }}</span>
+            <span class="day-name label-full">{{ weekdays[i] }}</span>
+            <span class="day-num">{{ day.date.getDate() }}</span>
 
-                <div [class.done]="done > 0">
-
-                  <div [ngClass]="{'d-flex justify-content-evenly align-items-center': done > 1 && note }">
-                    @if (done > 1) {
-                      <div class="d-inline-block p-0 m-0 align-middle text-warning" [ngClass]="{'me-2' : note}">
-                        {{done}}
-                      </div>
-                    }
-                    @if (note) {
-                      <div class="d-inline-block p-0 m-0 align-middle">
-                        <ion-icon name="reader-outline" color="warning" style="display: block;"></ion-icon>
-                      </div>
-                    }
-                  </div>
-                </div>
-              </td>
-            }
-          </tr>
+            <div class="app-progress-track day-pulse">
+              <div
+                class="app-progress-fill"
+                [class.is-completed]="day.completionPercent === 100"
+                [style.width.%]="day.completionPercent"
+              ></div>
+            </div>
+          </div>
         }
-      </tbody>
-    </table>
+      </div>
+    </div>
+
+    <!-- Habits Rows -->
+    <div class="week-rows">
+      @for (habit of habits(); track habit.id) {
+        @let total = getWeeklyTotal(habit);
+
+        <div
+          class="week-grid-cols app-matrix-row"
+          [style.--habit-color]="getHabitColor(habit.id)"
+        >
+          <div class="habit-cell">
+            <span class="habit-color-bar"></span>
+            <span class="habit-name" [title]="habit.name">{{ habit.name }}</span>
+          </div>
+
+          <div class="total-cell">
+            <span
+              title="Weekly total"
+              class="total-badge"
+              [class.badge-streak]="total > 0"
+              [class.badge-muted]="total === 0"
+            >
+              {{ total }}
+            </span>
+          </div>
+
+          <div class="week-days-grid">
+            @for (day of weekDays(); track day.dateStr; let i = $index) {
+              @let done = getDoneCount(day.dateStr, habit);
+              @let note = hasNoteData(day.dateStr, habit);
+              @let connL = done > 0 && isConnectedLeft(habit, i);
+              @let connR = done > 0 && isConnectedRight(habit, i);
+
+              <div
+                class="day-slot"
+                [class.is-today-col]="day.isToday"
+                [class.conn-l]="connL"
+                [class.conn-r]="connR"
+              >
+                <button
+                  type="button"
+                  appLongPress
+                  (shortClick)="onToggleDay(habit, day.dateStr)"
+                  (longPress)="openDetailModal(habit, day.date)"
+                  (contextmenu)="$event.preventDefault(); openDetailModal(habit, day.date)"
+                  class="day-cell"
+                  [class.is-done]="done > 0"
+                  [class.is-today]="day.isToday"
+                  [class.conn-l]="connL"
+                  [class.conn-r]="connR"
+                  [title]="habit.name + ' · ' + weekdays[i] + ' ' + day.date.getDate()"
+                >
+                  @if (done > 1) {
+                    <span class="cell-count">{{ done }}</span>
+                  }
+
+                  @if (note) {
+                    <span class="note-dot" title="Has note"></span>
+                  }
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
   </div>
 
 </div>

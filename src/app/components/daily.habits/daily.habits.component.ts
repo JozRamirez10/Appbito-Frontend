@@ -1,17 +1,15 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { addOutline, calendarOutline, checkmarkCircle, checkmarkOutline, documentTextOutline, ellipsisHorizontal, flame, listOutline, personOutline, statsChartOutline } from 'ionicons/icons';
-import { EMPTY, catchError, finalize } from 'rxjs';
 import { HabitViewRefresh } from 'src/app/classes/habit.view.refresh';
-import { GENERAL } from 'src/app/constants/constants';
-import { LongPressDirective } from 'src/app/directives/long-press.directive';
+import { LongPressDirective } from 'src/app/directives/long.press.directive';
 import { DaysOfWeek } from 'src/app/enums/days.enum';
-import { CreateHabitProgressRequest, UpdateHabitProgressRequest } from 'src/app/models/dtos/habit.progress.model';
 import { HabitView } from 'src/app/models/views/habit.view';
-import { getDayOfWeek, getTwoMonthlyRangesForDate, todayToString } from '../../utils/helpers';
+import { HabitProgressActionService } from 'src/app/services/habit.progress.action.service';
+import { formatDateToString, getDayOfWeek, getTwoMonthlyRangesForDate, todayToString } from '../../utils/helpers';
 import { CalendarWeekProgressComponent } from '../calendar.week.progress/calendar.week.progress.component';
 import { ChartMonthProgressComponent } from '../chart.month.progress/chart.month.progress.component';
 import { DetailHabitProgressComponent } from '../detail.habit.progress/detail.habit.progress.component';
@@ -41,23 +39,27 @@ import { HelpTooltipComponent } from '../help.tooltip/help.tooltip.component';
 })
 export class DailyHabitsComponent extends HabitViewRefresh {
 
-  todayDate = signal<Date>(new Date());
-  todayStr = signal<string>(todayToString());
-  todayNameOfWeek = signal<DaysOfWeek>(getDayOfWeek() as DaysOfWeek);
+  private readonly progressAction = inject(HabitProgressActionService);
 
-  private readonly optimisticChecked = signal<Record<number, boolean>>({});
-  private readonly pendingIds = new Set<number>();
+  todayDate = signal<Date>(new Date());
+  todayStr = computed(() => formatDateToString(this.todayDate()));
+  todayNameOfWeek = signal<DaysOfWeek>(getDayOfWeek());
 
   readonly habits = this.habitState.habits;
 
   dailyHabits = computed(() => {
-    return this.habitState.habits()
+    const today = this.todayStr();
+    return this.habits()
       .filter(habit => habit.days.includes(this.todayNameOfWeek()))
-      .sort((a, b) => Number(this.isChecked(a)) - Number(this.isChecked(b)));
+      .sort((a, b) =>
+        Number(this.progressAction.isCompleted(a, today)) -
+        Number(this.progressAction.isCompleted(b, today))
+      );
   });
 
   completedCount = computed(() => {
-    return this.dailyHabits().filter(habit => this.isChecked(habit)).length;
+    const today = this.todayStr();
+    return this.dailyHabits().filter(habit => this.progressAction.isCompleted(habit, today)).length;
   });
 
   completionPercentage = computed(() => {
@@ -76,7 +78,7 @@ export class DailyHabitsComponent extends HabitViewRefresh {
 
   constructor() {
     super();
-    addIcons({ personOutline, listOutline, addOutline, documentTextOutline, ellipsisHorizontal, 
+    addIcons({ personOutline, listOutline, addOutline, documentTextOutline, ellipsisHorizontal,
       checkmarkOutline, checkmarkCircle, flame, calendarOutline, statsChartOutline
     });
 
@@ -92,89 +94,41 @@ export class DailyHabitsComponent extends HabitViewRefresh {
     });
   }
 
+  protected override checkHasData(): boolean {
+    return super.checkHasData() && this.todayStr() === todayToString();
+  }
+
   override loadData(): void {
     this.todayDate.set(new Date());
-    this.todayStr.set(todayToString());
-    this.todayNameOfWeek.set(getDayOfWeek() as DaysOfWeek);
+    this.todayNameOfWeek.set(getDayOfWeek());
 
     const ranges = getTwoMonthlyRangesForDate(this.todayDate());
     this.habitState.loadHabitsWithProgress(ranges.start, ranges.end);
   }
 
-  getTodayProgress(habit: HabitView) {
-    return habit.progress.find(p => p.date === this.todayStr());
-  }
-
   getTimesPerformed(habit: HabitView): number {
-    return this.getTodayProgress(habit)?.timesPerformed ?? 0;
+    return this.progressAction.getTimesPerformed(habit, this.todayStr());
   }
 
   isChecked(habit: HabitView): boolean {
-    const optimistic = this.optimisticChecked()[habit.id];
-    return optimistic !== undefined ? optimistic : this.getTimesPerformed(habit) > 0;
+    return this.progressAction.isCompleted(habit, this.todayStr());
   }
 
   hasNote(habit: HabitView): boolean {
-    const note = this.getTodayProgress(habit)?.note;
-    return !!note && note.trim().length > 0;
+    return this.progressAction.hasNote(habit, this.todayStr());
   }
 
-  openDetailModal(habit: HabitView, date: Date = this.todayDate()) {
+  onToggleHabit(habit: HabitView): void {
+    this.progressAction.toggle(habit, this.todayStr());
+  }
+
+  openDetailModal(habit: HabitView, date: Date = this.todayDate()): void {
     this.selectedHabit.set(habit);
     this.selectedDate.set(date);
     this.isOpen.set(true);
   }
 
-  onToggleHabit(habit: HabitView): void {
-    if (this.pendingIds.has(habit.id)) {
-      return;
-    }
-
-    const nextCheckedState = !this.isChecked(habit);
-    const progress = this.getTodayProgress(habit);
-    const currentTimes = progress?.timesPerformed ?? 0;
-
-    if ((!nextCheckedState && !progress) || (nextCheckedState && currentTimes >= 1)) {
-      return;
-    }
-
-    this.setOptimisticState(habit.id, nextCheckedState);
-    this.pendingIds.add(habit.id);
-
-    if (!nextCheckedState && progress && !this.hasNote(habit)) {
-      this.habitState.deleteHabitProgress(habit.id, progress.id).pipe(
-        catchError(() => EMPTY),
-        finalize(() => this.clearOptimisticState(habit.id))
-      ).subscribe();
-      return;
-    }
-
-    const timesPerformed = nextCheckedState ? 1 : 0;
-    const note = progress?.note || GENERAL.EMPTY_STRING;
-
-    const payload = progress
-      ? { timesPerformed, note } as UpdateHabitProgressRequest
-      : { habitId: habit.id, date: this.todayStr(), timesPerformed, note } as CreateHabitProgressRequest;
-
-    this.habitState.saveHabitProgress(habit.id, progress?.id, payload).pipe(
-      catchError(() => EMPTY),
-      finalize(() => this.clearOptimisticState(habit.id))
-    ).subscribe();
-  }
-
-  private setOptimisticState(habitId: number, checked: boolean) {
-    this.optimisticChecked.update(state => ({ ...state, [habitId]: checked }));
-  }
-
-  private clearOptimisticState(habitId: number) {
-    this.optimisticChecked.update(state => {
-      const { [habitId]: _, ...rest } = state;
-      return rest;
-    });
-    this.pendingIds.delete(habitId);
-  }
-
-  handleOpenDetailFromCalendar(event: { habit: HabitView; date: Date }) {
+  handleOpenDetailFromCalendar(event: { habit: HabitView; date: Date }): void {
     this.openDetailModal(event.habit, event.date);
   }
 }

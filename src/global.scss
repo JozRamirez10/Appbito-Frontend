@@ -7,7 +7,7 @@
 @import "@ionic/angular/css/typography.css";
 @import "@ionic/angular/css/display.css";
 
-/* Optional CSS utils (se pueden ir quitando cuando migremos todas las vistas) */
+/* Optional CSS utils */
 @import "@ionic/angular/css/padding.css";
 @import "@ionic/angular/css/float-elements.css";
 @import "@ionic/angular/css/text-alignment.css";
@@ -17,26 +17,63 @@
 /* Ionic Dark Mode */
 @import "@ionic/angular/css/palettes/dark.always.css";
 
-/* Tailwind CSS (después de Ionic para que sus utilidades tengan prioridad) */
+/* Tailwind CSS */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* -------------------------------------------------------------------------
+- DESIGN TOKENS (Fuente única de colores de Appbito)
+- ------------------------------------------------------------------------- */
 :root {
-  --ion-background-color: #0f0f0f;
-  --ion-text-color: #f5f5f5;
+  /* Superficies */
+  --app-bg: #0f0f0f;
+  --app-surface-checked: #141414;
+  --app-surface-card: #191919;
+  --app-surface-row-even: #1c1c1c;
+  --app-surface-matrix: #1e1e1e;
+  --app-surface-elevated: #202020;
+  --app-surface-row-odd: #222222;
+  --app-surface-hover: #2a2a2a;
+  --app-surface-header: #262626;
+
+  /* Bordes */
+  --app-border-subtle: #1f1f1f;
+  --app-border: #262626;
+  --app-border-row: #292929;
+  --app-border-strong: #2e2e2e;
+  --app-border-header: #323232;
+  --app-border-hover: #404040;
+  --app-border-check: #525252;
+
+  /* Textos */
+  --app-text-bright: #ffffff;
+  --app-text-primary: #f5f5f5;
+  --app-text-secondary: #e5e5e5;
+  --app-text-muted: #a3a3a3;
+  --app-text-dim: #737373;
+
+  /* Acentos semánticos */
+  --app-accent: #f43f5e;       /* Coral principal */
+  --app-accent-soft: #fb7185;  /* Coral claro / hover */
+  --app-accent-tint: #fda4af;  /* Coral pastel / texto */
+  --app-streak: #fb923c;       /* Ámbar cálido (rachas y totales) */
+  --app-note: #a78bfa;         /* Violeta (notas) */
+
+  /* Ionic overrides */
+  --ion-background-color: var(--app-bg);
+  --ion-text-color: var(--app-text-primary);
 }
 
 body {
-  background-color: var(--ion-background-color);
-  color: var(--ion-text-color);
+  background-color: var(--app-bg);
+  color: var(--app-text-primary);
 }
 
 ion-content.appbito-content {
-  --background: #0f0f0f;
+  --background: var(--app-bg);
 }
 
-/* Safe areas para APK / notch */
 .safe-area-top {
   padding-top: var(--ion-safe-area-top) !important;
 }
@@ -45,28 +82,27 @@ ion-content.appbito-content {
   padding-bottom: var(--ion-safe-area-bottom) !important;
 }
 
-/* Utilidades usadas por componentes de Ionic (Toasts / Alerts) */
 .style-toast {
   margin-top: 1rem;
   text-align: center;
 }
 
 .alert-button-confirm {
-  color: #f43f5e;
+  color: var(--app-accent);
 }
 
 .alert-button-cancel {
-  color: #a3a3a3;
+  color: var(--app-text-muted);
 }
 
 ion-popover.appbito-popover {
-  --background: #242424;
+  --background: var(--app-surface-header);
   --backdrop-opacity: 0;
   --box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
   --max-width: 240px;
 
   &::part(content) {
-    border: 1px solid #383838;
+    border: 1px solid var(--app-border-hover);
     border-radius: 0.75rem;
   }
 }
@@ -75,16 +111,18 @@ ion-popover.appbito-popover {
   padding: 0.625rem 0.75rem;
   font-size: 12px;
   line-height: 1.45;
-  color: #e5e5e5;
+  color: var(--app-text-secondary);
 }
 
 /* -------------------------------------------------------------------------
- * APPBITO DESIGN SYSTEM (Reutilizable en todas las vistas)
- * ------------------------------------------------------------------------- */
+- APPBITO DESIGN SYSTEM (Reutilizable en todas las vistas)
+- ------------------------------------------------------------------------- */
 @layer components {
   /* Estructura base de página */
   .app-page {
-    @apply min-h-full bg-[#0f0f0f] text-neutral-100;
+    min-height: 100%;
+    background-color: var(--app-bg);
+    color: var(--app-text-primary);
     padding-top: var(--ion-safe-area-top) !important;
     padding-bottom: var(--ion-safe-area-bottom) !important;
   }
@@ -95,7 +133,8 @@ ion-popover.appbito-popover {
 
   /* Encabezado superior */
   .app-header {
-    @apply mb-6 flex items-center justify-between gap-4 border-b border-[#262626] pb-5;
+    @apply mb-6 flex items-center justify-between gap-4 pb-5;
+    border-bottom: 1px solid var(--app-border);
   }
 
   .app-brand {
@@ -103,15 +142,18 @@ ion-popover.appbito-popover {
   }
 
   .app-title {
-    @apply text-2xl font-bold tracking-tight text-white sm:text-3xl;
+    @apply text-2xl font-bold tracking-tight sm:text-3xl;
+    color: var(--app-text-bright);
   }
 
   .app-accent-dot {
-    @apply h-2 w-2 rounded-full bg-rose-500;
+    @apply h-2 w-2 rounded-full;
+    background-color: var(--app-accent);
   }
 
   .app-subtitle {
-    @apply mt-0.5 text-sm capitalize text-neutral-400;
+    @apply mt-0.5 text-sm capitalize;
+    color: var(--app-text-muted);
   }
 
   .app-nav {
@@ -120,23 +162,70 @@ ion-popover.appbito-popover {
 
   /* Botones */
   .btn-primary {
-    @apply flex h-10 items-center justify-center gap-1.5 rounded-xl bg-rose-500 px-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 transition hover:bg-rose-400 active:scale-95 sm:px-4;
+    @apply flex h-10 items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-white transition active:scale-95 sm:px-4;
+    background-color: var(--app-accent);
+    box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--app-accent) 20%, transparent);
+
+    &:hover {
+      background-color: var(--app-accent-soft);
+    }
   }
 
   .btn-secondary {
-    @apply flex h-10 items-center justify-center gap-2 rounded-xl border border-[#262626] bg-[#191919] px-2.5 text-sm font-medium text-neutral-300 transition hover:border-neutral-700 hover:bg-[#222222] hover:text-white active:scale-95 sm:px-3.5;
+    @apply flex h-10 items-center justify-center gap-2 rounded-xl px-2.5 text-sm font-medium transition active:scale-95 sm:px-3.5;
+    border: 1px solid var(--app-border);
+    background-color: var(--app-surface-card);
+    color: var(--app-text-secondary);
+
+    &:hover {
+      border-color: var(--app-border-hover);
+      background-color: var(--app-surface-row-odd);
+      color: var(--app-text-bright);
+    }
   }
 
   .btn-icon-round {
-    @apply flex h-10 w-10 items-center justify-center rounded-full border border-[#262626] bg-[#191919] text-neutral-300 transition hover:border-neutral-700 hover:bg-[#222222] hover:text-white active:scale-95;
+    @apply flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95;
+    border: 1px solid var(--app-border);
+    background-color: var(--app-surface-card);
+    color: var(--app-text-secondary);
+
+    &:hover {
+      border-color: var(--app-border-hover);
+      background-color: var(--app-surface-row-odd);
+      color: var(--app-text-bright);
+    }
   }
 
   .btn-ghost-icon {
-    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-800 hover:text-white active:scale-95;
+    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition active:scale-95;
+    color: var(--app-text-muted);
+
+    &:hover {
+      background-color: var(--app-surface-hover);
+      color: var(--app-text-bright);
+    }
   }
 
   .btn-help-icon {
-    @apply inline-flex h-6 w-6 items-center justify-center rounded-full text-base text-neutral-500 transition hover:bg-neutral-800 hover:text-neutral-200 active:scale-95;
+    @apply inline-flex h-6 w-6 items-center justify-center rounded-full text-base transition active:scale-95;
+    color: var(--app-text-dim);
+
+    &:hover {
+      background-color: var(--app-surface-hover);
+      color: var(--app-text-secondary);
+    }
+  }
+
+  .btn-today {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition;
+    border: 1px solid color-mix(in srgb, var(--app-accent) 35%, transparent);
+    background-color: color-mix(in srgb, var(--app-accent) 15%, transparent);
+    color: var(--app-accent-soft);
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--app-accent) 25%, transparent);
+    }
   }
 
   .btn-label {
@@ -145,7 +234,9 @@ ion-popover.appbito-popover {
 
   /* Tarjetas / Paneles */
   .app-card {
-    @apply min-w-0 rounded-2xl border border-[#262626] bg-[#191919] p-4 shadow-xl shadow-black/30 sm:p-5;
+    @apply min-w-0 rounded-2xl p-4 shadow-xl shadow-black/30 sm:p-5;
+    border: 1px solid var(--app-border);
+    background-color: var(--app-surface-card);
   }
 
   .app-card-header {
@@ -157,52 +248,167 @@ ion-popover.appbito-popover {
   }
 
   .app-card-title {
-    @apply text-base font-semibold tracking-tight text-white;
+    @apply text-base font-semibold tracking-tight;
+    color: var(--app-text-bright);
   }
 
   .app-card-icon {
-    @apply text-lg text-rose-500;
+    @apply text-lg;
+    color: var(--app-accent);
+  }
+
+  /* Barra de navegación reutilizable (Weekly / Monthly) */
+  .app-toolbar {
+    @apply flex items-center justify-between gap-2 rounded-xl px-2 py-1.5;
+    border: 1px solid var(--app-border-strong);
+    background-color: var(--app-surface-elevated);
+  }
+
+  .app-toolbar-title {
+    @apply text-sm font-semibold capitalize;
+    color: var(--app-text-bright);
+  }
+
+  /* Matriz / Tabla reutilizable (Weekly, listas tabulares) */
+  .app-matrix {
+    overflow: hidden;
+    border-radius: 0.75rem;
+    border: 1px solid var(--app-border-strong);
+    background-color: var(--app-surface-matrix);
+  }
+
+  .app-matrix-header {
+    background-color: var(--app-surface-header);
+    border-bottom: 1px solid var(--app-border-header);
+  }
+
+  .app-matrix-row {
+    border-bottom: 1px solid var(--app-border-row);
+    transition: background-color 150ms ease;
+
+    &:nth-child(odd) {
+      background-color: var(--app-surface-row-odd);
+    }
+
+    &:nth-child(even) {
+      background-color: var(--app-surface-row-even);
+    }
+
+    &:hover {
+      background-color: var(--app-surface-hover);
+    }
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .app-col-label {
+    @apply flex items-center justify-center text-[10px] font-bold uppercase tracking-wider;
+    color: var(--app-text-muted);
+  }
+
+  /* Etiquetas responsivas (móvil vs escritorio) */
+  .label-full {
+    @apply hidden sm:inline;
+  }
+
+  .label-short {
+    @apply inline sm:hidden;
+  }
+
+  /* Barras de progreso compartidas (Daily & Weekly micro-bars) */
+  .app-progress-track {
+    @apply w-full overflow-hidden rounded-full;
+    background-color: var(--app-border);
+  }
+
+  .app-progress-fill {
+    @apply h-full rounded-full transition-all duration-300;
+    background-color: var(--app-accent);
+
+    &.is-completed {
+      background-image: linear-gradient(to right, var(--app-accent), var(--app-streak));
+    }
+  }
+
+  .progress-track {
+    margin-bottom: 1rem;
+    height: 0.375rem;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: var(--app-border);
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background-color: var(--app-accent);
+    transition: width 300ms ease, background 300ms ease;
+
+    &.is-completed {
+      background-image: linear-gradient(to right, var(--app-accent), var(--app-streak));
+      box-shadow: 0 0 8px color-mix(in srgb, var(--app-accent) 35%, transparent);
+    }
   }
 
   /* Badges e indicadores */
-//   .badge-counter {
-//     @apply inline-flex items-center gap-1 rounded-full border border-[#262626] bg-[#0f0f0f] px-2.5 py-0.5 text-xs font-semibold text-neutral-200 transition-all duration-300;
-
-//     &.is-completed {
-//       @apply border-rose-500/40 bg-rose-500/15 text-rose-300 shadow-sm shadow-rose-500/20;
-//     }
-//   }
-
-//   .badge-streak {
-//     @apply inline-flex items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 font-medium text-rose-400;
-//   }
-
-//   .badge-times {
-//     @apply rounded-md border border-neutral-700 bg-[#242424] px-1.5 py-0.5 text-[11px] font-semibold text-neutral-300;
-//   }
-
-//   .badge-note {
-//     @apply inline-flex items-center rounded-md bg-neutral-800 p-1 text-neutral-300;
-//   }
-
-.badge-counter {
-    @apply inline-flex items-center gap-1 rounded-full border border-[#262626] bg-[#0f0f0f] px-2.5 py-0.5 text-xs font-semibold text-neutral-200 transition-all duration-300;
+  .badge-counter {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-all duration-300;
+    border: 1px solid var(--app-border);
+    background-color: var(--app-bg);
+    color: var(--app-text-secondary);
 
     &.is-completed {
-      @apply border-rose-500/40 bg-rose-500/15 text-rose-300;
+      border-color: color-mix(in srgb, var(--app-accent) 40%, transparent);
+      background-color: color-mix(in srgb, var(--app-accent) 15%, transparent);
+      color: var(--app-accent-tint);
     }
   }
 
   .badge-streak {
-    @apply inline-flex items-center gap-1 rounded-md bg-orange-400/15 px-1.5 py-0.5 font-medium text-orange-400;
+    @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium;
+    background-color: color-mix(in srgb, var(--app-streak) 18%, transparent);
+    color: var(--app-streak);
+  }
+
+  .badge-muted {
+    @apply inline-flex items-center justify-center rounded-md px-1.5 py-0.5 font-medium;
+    background-color: var(--app-surface-header);
+    color: var(--app-text-dim);
   }
 
   .badge-times {
-    @apply rounded-md border border-rose-500/35 bg-rose-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-rose-300;
+    @apply rounded-md px-1.5 py-0.5 text-[11px] font-semibold;
+    border: 1px solid color-mix(in srgb, var(--app-accent) 35%, transparent);
+    background-color: color-mix(in srgb, var(--app-accent) 15%, transparent);
+    color: var(--app-accent-tint);
   }
 
   .badge-note {
-    @apply inline-flex items-center rounded-md bg-violet-400/15 p-1 text-violet-300;
+    @apply inline-flex items-center rounded-md p-1;
+    background-color: color-mix(in srgb, var(--app-note) 15%, transparent);
+    color: var(--app-note);
+  }
+
+  .habit-color-bar {
+    width: 3px;
+    height: 1rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background-color: var(--habit-color, var(--app-accent));
+  }
+
+  .note-dot {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background-color: var(--app-note);
+    box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.5);
   }
 
   /* Estados de carga y vacío */
@@ -210,27 +416,31 @@ ion-popover.appbito-popover {
     @apply flex justify-center py-10;
 
     ion-spinner {
-      @apply text-rose-500;
+      color: var(--app-accent);
     }
   }
 
   .app-empty-state {
-    @apply rounded-xl border border-dashed border-[#262626] bg-[#0f0f0f]/50 px-4 py-8 text-center;
+    @apply rounded-xl border border-dashed px-4 py-8 text-center;
+    border-color: var(--app-border);
+    background-color: color-mix(in srgb, var(--app-bg) 50%, transparent);
 
     .empty-title {
-      @apply text-sm font-medium text-neutral-300;
+      @apply text-sm font-medium;
+      color: var(--app-text-secondary);
     }
 
     .empty-subtitle {
-      @apply mt-1 text-xs text-neutral-500;
+      @apply mt-1 text-xs;
+      color: var(--app-text-dim);
     }
   }
 }
 
 /* -------------------------------------------------------------------------
- * LEGACY: Mantener temporalmente hasta migrar los demás componentes.
- * Iremos borrando estas clases conforme actualicemos cada vista.
- * ------------------------------------------------------------------------- */
+- LEGACY: Mantener temporalmente hasta migrar los demás componentes.
+- Iremos borrando estas clases conforme actualicemos cada vista.
+- ------------------------------------------------------------------------- */
 .full-width-card { width: 100%; max-width: 100%; }
 .icon-white { color: white; }
 .card-center { margin: 0 auto; }
