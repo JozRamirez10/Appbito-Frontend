@@ -26,25 +26,55 @@
 - DESIGN TOKENS (Fuente única de colores de Appbito)
 - ------------------------------------------------------------------------- */
 :root {
-  /* Superficies */
-  --app-bg: #0f0f0f;
-  --app-surface-checked: #141414;
-  --app-surface-card: #191919;
-  --app-surface-row-even: #1c1c1c;
-  --app-surface-matrix: #1e1e1e;
-  --app-surface-elevated: #202020;
-  --app-surface-row-odd: #222222;
-  --app-surface-hover: #2a2a2a;
-  --app-surface-header: #262626;
+
+  /* Colores de fondo */
+  --black: #0f0f0f;
+  --gray: #1d1d21;
+  --gray-secondary: #2E2E36;
+  
+  /* Acentos semánticos */
+  --app-accent: #f43f5e;       /* Coral principal */
+  --app-accent-soft: #fb7185;  /* Coral claro / hover */
+  --app-accent-tint: #fda4af;  /* Coral pastel / texto */
+  --app-streak: #fbbb3c;       /* Ámbar cálido (rachas y totales) */
+  --app-note: #a78bfa;         /* Violeta (notas) */
+
+  /* Fondo general y header */
+  --app-bg: var(--black);                 /* Negro base (inputs, checks, etc.) */
+  --app-header-bg: var(--black);          /* Fondo del header superior (negro fijo) */
+  --app-canvas-bg: var(--gray);          /* Fondo general fuera de las tarjetas */
+
+  /* Efecto difuminado del fondo (0 = desactivado, 1 = activado, o decimales ej. 0.5) */
+  --app-canvas-glow-enabled: 1;
+  --app-canvas-glow-color: var(--app-accent);
+
+  /* Resplandor trasero de las tarjetas (0% = apagado, 10%-16% = muy sutil) */
+  --app-card-glow-opacity: 12%;
+
+  /* Superficie principal dentro de tarjetas (Today's Habits, filas impares Weekly, fondo Monthly) */
+  --app-surface-item: var(--gray-secondary);
+
+  /* Superficie secundaria / atenuada (controles gráfica, hábitos hechos, header Weekly y filas pares) */
+  --app-surface-muted: var(--gray);
+
+/* Superficies */
+  --app-surface-card: var(--black);
+  --app-surface-checked: var(--app-surface-muted);
+  --app-surface-row-even: var(--app-surface-muted);
+  --app-surface-header: var(--app-surface-muted);
+  --app-surface-matrix: var(--app-surface-item);
+  --app-surface-elevated: var(--app-surface-item);
+  --app-surface-row-odd: var(--app-surface-item);
+  --app-surface-hover: #3b3b45;
 
   /* Bordes */
-  --app-border-subtle: #1f1f1f;
-  --app-border: #262626;
-  --app-border-row: #292929;
-  --app-border-strong: #2e2e2e;
-  --app-border-header: #323232;
-  --app-border-hover: #404040;
-  --app-border-check: #525252;
+  --app-border-subtle: #1f1f23;
+  --app-border: #2e2e34;
+  --app-border-row: #323238;
+  --app-border-strong: #383840;
+  --app-border-header: #383840;
+  --app-border-hover: #4c4c56;
+  --app-border-check: #62626d;
 
   /* Textos */
   --app-text-bright: #ffffff;
@@ -52,13 +82,6 @@
   --app-text-secondary: #e5e5e5;
   --app-text-muted: #a3a3a3;
   --app-text-dim: #737373;
-
-  /* Acentos semánticos */
-  --app-accent: #f43f5e;       /* Coral principal */
-  --app-accent-soft: #fb7185;  /* Coral claro / hover */
-  --app-accent-tint: #fda4af;  /* Coral pastel / texto */
-  --app-streak: #fb923c;       /* Ámbar cálido (rachas y totales) */
-  --app-note: #a78bfa;         /* Violeta (notas) */
 
   /* Ionic overrides */
   --ion-background-color: var(--app-bg);
@@ -71,7 +94,7 @@ body {
 }
 
 ion-content.appbito-content {
-  --background: var(--app-bg);
+  --background: var(--app-canvas-bg);
 }
 
 .safe-area-top {
@@ -114,24 +137,126 @@ ion-popover.appbito-popover {
   color: var(--app-text-secondary);
 }
 
+.apexcharts-tooltip {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.app-tt {
+  min-width: 140px;
+  border-radius: 0.625rem;
+  border: 1px solid var(--app-border-hover);
+  background-color: var(--app-surface-header);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  font-size: 11px;
+}
+
+.app-tt-head {
+  padding: 0.35rem 0.625rem;
+  font-weight: 700;
+  color: var(--app-text-bright);
+  background-color: var(--app-surface-elevated);
+  border-bottom: 1px solid var(--app-border-header);
+}
+
+.app-tt-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.25rem 0.75rem;
+  padding: 0.4rem 0.625rem;
+
+  &.is-two-col {
+    grid-template-columns: repeat(2, minmax(110px, 1fr));
+  }
+}
+
+.app-tt-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--app-text-secondary);
+}
+
+.app-tt-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.app-tt-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 110px;
+}
+
+.app-tt-val {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--app-text-bright);
+}
+
+.app-tt-empty {
+  padding: 0.4rem 0.625rem;
+  color: var(--app-text-dim);
+}
+
 /* -------------------------------------------------------------------------
 - APPBITO DESIGN SYSTEM (Reutilizable en todas las vistas)
 - ------------------------------------------------------------------------- */
 @layer components {
   /* Estructura base de página */
   .app-page {
+    position: relative;
+    isolation: isolate;
     min-height: 100%;
-    background-color: var(--app-bg);
+    background-color: var(--app-canvas-bg);
     color: var(--app-text-primary);
-    padding-top: var(--ion-safe-area-top) !important;
     padding-bottom: var(--ion-safe-area-bottom) !important;
+
+    /* Capa de difuminado controlada por --app-canvas-glow-enabled */
+    &::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: var(--app-canvas-glow-enabled);
+      transition: opacity 250ms ease;
+      background:
+        radial-gradient(
+          ellipse 85% 25% at 50% 0%,
+          color-mix(in srgb, var(--app-canvas-glow-color) 18%, transparent),
+          transparent 85%
+        ),
+        linear-gradient(
+          to bottom,
+          color-mix(in srgb, var(--app-header-bg) 60%, transparent) 0%,
+          transparent 25%
+        );
+    }
+  }
+
+  /* Barra superior de ancho completo en negro */
+  .app-header-bar {
+    background-color: var(--app-header-bg);
+    border-bottom: 1px solid var(--app-border);
+    padding-top: var(--ion-safe-area-top) !important;
+  }
+
+  .app-header-inner {
+    @apply mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-4 sm:px-6 sm:py-5 lg:px-8;
   }
 
   .app-container {
     @apply mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8;
   }
 
-  /* Encabezado superior */
+  /* Encabezado superior (para otras vistas que aún lo usan dentro de .app-container) */
   .app-header {
     @apply mb-6 flex items-center justify-between gap-4 pb-5;
     border-bottom: 1px solid var(--app-border);
@@ -164,7 +289,7 @@ ion-popover.appbito-popover {
   .btn-primary {
     @apply flex h-10 items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-white transition active:scale-95 sm:px-4;
     background-color: var(--app-accent);
-    box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--app-accent) 20%, transparent);
+    box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--app-accent) 6%, transparent);
 
     &:hover {
       background-color: var(--app-accent-soft);
@@ -174,12 +299,12 @@ ion-popover.appbito-popover {
   .btn-secondary {
     @apply flex h-10 items-center justify-center gap-2 rounded-xl px-2.5 text-sm font-medium transition active:scale-95 sm:px-3.5;
     border: 1px solid var(--app-border);
-    background-color: var(--app-surface-card);
+    background-color: var(--app-surface-elevated);
     color: var(--app-text-secondary);
 
     &:hover {
       border-color: var(--app-border-hover);
-      background-color: var(--app-surface-row-odd);
+      background-color: var(--app-surface-hover);
       color: var(--app-text-bright);
     }
   }
@@ -187,12 +312,12 @@ ion-popover.appbito-popover {
   .btn-icon-round {
     @apply flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95;
     border: 1px solid var(--app-border);
-    background-color: var(--app-surface-card);
+    background-color: var(--app-surface-elevated);
     color: var(--app-text-secondary);
 
     &:hover {
       border-color: var(--app-border-hover);
-      background-color: var(--app-surface-row-odd);
+      background-color: var(--app-surface-hover);
       color: var(--app-text-bright);
     }
   }
@@ -234,9 +359,12 @@ ion-popover.appbito-popover {
 
   /* Tarjetas / Paneles */
   .app-card {
-    @apply min-w-0 rounded-2xl p-4 shadow-xl shadow-black/30 sm:p-5;
-    border: 1px solid var(--app-border);
+    @apply min-w-0 rounded-2xl p-4 sm:p-5;
+    border: 1px solid color-mix(in srgb, var(--app-accent) 7%, var(--app-border-header));
     background-color: var(--app-surface-card);
+    box-shadow:
+      0 14px 32px -8px rgba(0, 0, 0, 0.6),
+      0 0 48px -6px color-mix(in srgb, var(--app-accent) var(--app-card-glow-opacity), transparent);
   }
 
   .app-card-header {
@@ -267,6 +395,11 @@ ion-popover.appbito-popover {
   .app-toolbar-title {
     @apply text-sm font-semibold capitalize;
     color: var(--app-text-bright);
+  }
+
+  /* Grupo de título + botón Today/Current dentro de .app-toolbar */
+  .app-toolbar-group {
+    @apply flex items-center gap-2;
   }
 
   /* Matriz / Tabla reutilizable (Weekly, listas tabulares) */
@@ -434,6 +567,121 @@ ion-popover.appbito-popover {
       @apply mt-1 text-xs;
       color: var(--app-text-dim);
     }
+  }
+
+  /* Contenedor estándar para gráficas (sin overflow:hidden para no recortar tooltips) */
+  .app-chart-box {
+    border-radius: 0.75rem;
+    border: 1px solid var(--app-border-strong);
+    background-color: var(--app-surface-matrix);
+  }
+
+  .app-chart-controls {
+    @apply flex items-center justify-between gap-2 px-2.5 py-1.5;
+    border-radius: 0.75rem 0.75rem 0 0;
+    background-color: var(--app-surface-header);
+    border-bottom: 1px solid var(--app-border-header);
+  }
+
+  .app-chart-actions {
+    @apply flex items-center gap-1;
+  }
+
+  .chart-ctrl-btn {
+    @apply inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition active:scale-95;
+    border: 1px solid var(--app-border-strong);
+    background-color: var(--app-surface-elevated);
+    color: var(--app-text-secondary);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: var(--app-border-hover);
+      background-color: var(--app-surface-hover);
+      color: var(--app-text-bright);
+    }
+
+    &.is-active {
+      border-color: color-mix(in srgb, var(--app-accent) 55%, transparent);
+      background-color: color-mix(in srgb, var(--app-accent) 18%, transparent);
+      color: var(--app-accent-soft);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+  }
+
+  .chart-ctrl-divider {
+    width: 1px;
+    height: 1rem;
+    margin-inline: 0.125rem;
+    background-color: var(--app-border-strong);
+  }
+
+  .app-chart-canvas {
+    padding: 0.5rem 0.5rem 0.25rem;
+    transition: opacity 200ms ease;
+
+    &.is-zoomed {
+      touch-action: pan-y;
+    }
+
+    &.is-pan-mode {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    &.is-dragging {
+      cursor: grabbing;
+    }
+
+    &.is-loading {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+
+  .app-chart-legend {
+    @apply flex flex-wrap items-center gap-1.5 px-3 py-2.5;
+    border-radius: 0 0 0.75rem 0.75rem;
+    background-color: var(--app-surface-header);
+    border-top: 1px solid var(--app-border-header);
+  }
+
+  .chart-pill {
+    @apply inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium transition active:scale-95;
+    border: 1px solid color-mix(in srgb, var(--habit-color, var(--app-accent)) 35%, transparent);
+    background-color: color-mix(in srgb, var(--habit-color, var(--app-accent)) 14%, var(--app-surface-elevated));
+    color: var(--app-text-primary);
+    cursor: pointer;
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--habit-color, var(--app-accent)) 65%, transparent);
+      background-color: color-mix(in srgb, var(--habit-color, var(--app-accent)) 22%, var(--app-surface-elevated));
+    }
+
+    &.is-hidden {
+      opacity: 0.4;
+      border-color: var(--app-border-strong);
+      background-color: var(--app-surface-elevated);
+      text-decoration: line-through;
+    }
+  }
+
+  .chart-pill-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    background-color: var(--habit-color, var(--app-accent));
+  }
+
+  .chart-pill-total {
+    @apply rounded px-1 text-[10px] font-bold;
+    background-color: rgba(15, 15, 15, 0.45);
+    color: var(--app-text-secondary);
   }
 }
 
