@@ -1,5 +1,5 @@
 import { Directive, inject } from "@angular/core";
-import { UserState } from "../states/user.state";
+import { UserState } from "../../states/user.state";
 import { BaseViewRefresh } from "./base.view.refresh";
 
 @Directive()

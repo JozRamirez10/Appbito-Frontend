@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { IonButton, IonCard, IonCardContent, IonCardHeader, IonCol, IonContent, IonIcon, IonLabel, IonModal, IonRefresher, IonRefresherContent, IonRow, IonSegment, IonSegmentButton, IonSegmentContent, IonSegmentView, IonSpinner, IonText } from "@ionic/angular/standalone";
 import { addIcons } from 'ionicons';
 import { brushOutline, closeSharp } from 'ionicons/icons';
-import { UserViewRefresh } from 'src/app/classes/user.view.refresh';
+import { UserViewRefresh } from 'src/app/classes/refresh/user.view.refresh';
 import { APP, ERRORS, GENERAL } from 'src/app/constants/constants';
 import { UserFormDataComponent } from '../user.form.data/user.form.data.component';
 import { UserFormDeleteComponent } from '../user.form.delete/user.form.delete.component';
