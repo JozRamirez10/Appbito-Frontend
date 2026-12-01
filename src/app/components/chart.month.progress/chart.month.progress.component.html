@@ -1,40 +1,155 @@
+<div class="chart-container">
 
-<div class="monthlyProgress monthlyProgress-height" style="width: 100%;">
+  <!-- Year Navigation Toolbar -->
+  <div class="app-toolbar">
+    <button
+      type="button"
+      class="btn-ghost-icon"
+      title="Previous year"
+      (click)="changeYear(-1)"
+    >
+      <ion-icon name="chevron-back-outline" class="text-lg"></ion-icon>
+    </button>
 
-  <div class="monthlyProgress-header">
-    <ion-button fill="clear" color="dark" (click)="changeYear(-1)">
-      <ion-icon slot="icon-only" name="caret-back-outline"></ion-icon>
-    </ion-button>
+    <div class="app-toolbar-group">
+      <span class="app-toolbar-title">{{ currentYear() }}</span>
 
-    <ion-text>{{ currentYear() }}</ion-text>
+      @if (!isCurrentYear()) {
+        <button type="button" class="btn-today" (click)="goToCurrentYear()">
+          <ion-icon name="today-outline"></ion-icon>
+          <span>Current</span>
+        </button>
+      }
+    </div>
 
-    <ion-button fill="clear" color="dark" (click)="changeYear(1)">
-      <ion-icon slot="icon-only" name="caret-forward-outline"></ion-icon>
-    </ion-button>
+    <button
+      type="button"
+      class="btn-ghost-icon"
+      title="Next year"
+      (click)="changeYear(1)"
+    >
+      <ion-icon name="chevron-forward-outline" class="text-lg"></ion-icon>
+    </button>
   </div>
 
-  <div class="ion-margin-bottom">
-
-    @if (habitState.isMonthlyLoading()) {
-      <div class="ion-text-center ion-padding">
-        <ion-spinner name="crescent" color="primary"></ion-spinner>
+  <!-- Chart Surface -->
+  <div class="app-chart-box">
+    @if (habitState.isMonthlyLoading() && !hasYearData()) {
+      <div class="app-spinner">
+        <ion-spinner name="crescent"></ion-spinner>
       </div>
     } @else {
-      @if (chartSeries().length > 0 && habitState.habitProgressMonthly().length > 0) {
-        <apx-chart
-          [series]="chartSeries()"
-          [chart]="chartOptions.chart!"
-          [xaxis]="chartOptions.xaxis!"
-          [yaxis]="chartOptions.yaxis!"
-          [stroke]="chartOptions.stroke!"
-          [theme]="chartOptions.theme!"
-          [dataLabels]="chartOptions.dataLabels!"
+      @let hasChartData = chartSeries().length > 0 && hasYearData();
+
+      <!-- Chart Controls -->
+      <div class="app-chart-controls">
+        <app-help-tooltip
+          message="Tap a habit below to hide or show it. Press and hold to isolate it."
         />
+
+        <div class="app-chart-actions">
+          @if (hasChartData) {
+            <button
+              type="button"
+              class="chart-ctrl-btn"
+              title="Zoom in"
+              [disabled]="!canZoomIn()"
+              (click)="zoomIn()"
+            >
+              <ion-icon name="add-outline"></ion-icon>
+            </button>
+
+            <button
+              type="button"
+              class="chart-ctrl-btn"
+              title="Zoom out"
+              [disabled]="!canZoomOut()"
+              (click)="zoomOut()"
+            >
+              <ion-icon name="remove-outline"></ion-icon>
+            </button>
+
+            <button
+              type="button"
+              class="chart-ctrl-btn"
+              title="Pan chart"
+              [class.is-active]="isPanMode()"
+              [disabled]="!isZoomed()"
+              (click)="togglePanMode()"
+            >
+              <ion-icon name="hand-left-outline"></ion-icon>
+            </button>
+
+            <span class="chart-ctrl-divider"></span>
+
+            <button
+              type="button"
+              class="chart-ctrl-btn"
+              title="Reset view"
+              [disabled]="!canReset()"
+              (click)="resetChart()"
+            >
+              <ion-icon name="arrow-undo-outline"></ion-icon>
+            </button>
+          }
+
+          <button
+            type="button"
+            class="chart-ctrl-btn"
+            title="Reload data"
+            [disabled]="habitState.isMonthlyLoading()"
+            (click)="reloadData()"
+          >
+            <ion-icon
+              name="refresh-outline"
+              [class.animate-spin]="habitState.isMonthlyLoading()"
+            ></ion-icon>
+          </button>
+        </div>
+      </div>
+
+      @if (hasChartData) {
+        <!-- ApexCharts Canvas -->
+        <div
+          class="app-chart-canvas"
+          [class.is-zoomed]="isZoomed()"
+          [class.is-pan-mode]="isPanMode()"
+          [class.is-dragging]="isDragging()"
+          [class.is-loading]="habitState.isMonthlyLoading()"
+          (pointerdown)="onPanStart($event)"
+          (pointermove)="onPanMove($event)"
+          (pointerup)="onPanEnd()"
+          (pointercancel)="onPanEnd()"
+        >
+          <div #chartContainer></div>
+        </div>
+
+        <!-- Docked Interactive Legend -->
+        <div class="app-chart-legend">
+          @for (item of legendItems(); track item.id) {
+            <button
+              type="button"
+              class="chart-pill"
+              appLongPress
+              [class.is-hidden]="item.hidden"
+              [style.--habit-color]="item.color"
+              (shortClick)="toggleHabitVisibility(item.id)"
+              (longPress)="isolateHabit(item.id)"
+              (contextmenu)="$event.preventDefault()"
+            >
+              <span class="chart-pill-dot"></span>
+              <span>{{ item.name }}</span>
+              <span class="chart-pill-total">{{ item.total }}</span>
+            </button>
+          }
+        </div>
       } @else {
-        <div>
-          No habits data to display
+        <div class="app-empty-state m-3">
+          <p class="empty-title">No progress recorded in {{ currentYear() }}</p>
+          <p class="empty-subtitle">Complete habits to see your monthly trends here.</p>
         </div>
       }
     }
   </div>
+
 </div>
