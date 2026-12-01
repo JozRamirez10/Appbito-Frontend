@@ -6,7 +6,7 @@ import { IonButton, IonCard, IonCardContent, IonCardHeader, IonCol, IonContent, 
 import { addIcons } from 'ionicons';
 import { closeSharp } from 'ionicons/icons';
 import { finalize } from 'rxjs';
-import { AuthForm } from 'src/app/classes/auth.form';
+import { AuthForm } from 'src/app/classes/form/auth.form';
 import { PATHS } from 'src/app/constants/constants';
 import { ModalActions } from 'src/app/enums/modal.actions.enum';
 import { CreateUserRequest } from 'src/app/models/dtos/user.model';

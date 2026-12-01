@@ -6,7 +6,7 @@ import { IonAccordion, IonAccordionGroup, IonButton, IonCard, IonCardContent, Io
 import { addIcons } from 'ionicons';
 import { closeSharp } from 'ionicons/icons';
 import { finalize } from 'rxjs';
-import { BaseForm } from 'src/app/classes/base.form';
+import { BaseForm } from 'src/app/classes/form/base.form';
 import { APP, GENERAL, VIEWS } from 'src/app/constants/constants';
 import { DaysOfWeek } from 'src/app/enums/days.enum';
 import { ModalActions } from 'src/app/enums/modal.actions.enum';

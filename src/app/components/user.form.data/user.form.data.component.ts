@@ -4,7 +4,7 @@ import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonCol, IonDatetime, IonDatetimeButton, IonIcon, IonInput, IonList, IonModal, IonRow, IonText } from "@ionic/angular/standalone";
 import { finalize } from 'rxjs';
-import { BaseForm } from 'src/app/classes/base.form';
+import { BaseForm } from 'src/app/classes/form/base.form';
 import { ModalActions } from 'src/app/enums/modal.actions.enum';
 import { UpdateUserRequest } from 'src/app/models/dtos/user.model';
 import { AuthService } from 'src/app/services/auth.service';
