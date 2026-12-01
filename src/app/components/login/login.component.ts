@@ -5,7 +5,7 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonButton, IonCard, IonCardContent, IonCardHeader, IonContent, IonInput, IonRefresher, IonRefresherContent, IonText } from "@ionic/angular/standalone";
-import { AuthForm } from 'src/app/classes/auth.form';
+import { AuthForm } from 'src/app/classes/form/auth.form';
 import { FORM_LOGIN_MESSAGES, GENERAL, VIEWS } from 'src/app/constants/constants';
 import { ModalActions } from 'src/app/enums/modal.actions.enum';
 import { LoginRequest } from 'src/app/models/dtos/auth.model';

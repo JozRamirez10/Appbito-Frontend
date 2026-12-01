@@ -1,7 +1,7 @@
 import { Directive, inject, OnInit, ViewChild } from "@angular/core";
 import { NgForm } from "@angular/forms";
-import { APP, FORMS } from "../constants/constants";
-import { ModalService } from "../services/modal.service";
+import { APP, FORMS } from "../../constants/constants";
+import { ModalService } from "../../services/modal.service";
 import { BaseForm } from "./base.form";
 
 @Directive()

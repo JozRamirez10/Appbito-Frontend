@@ -11,7 +11,7 @@ import { HabitView } from '../models/views/habit.view';
 import { HabitProgressService } from '../services/habit.progress.service';
 import { HabitService } from '../services/habit.service';
 import { ModalService } from '../services/modal.service';
-import { catchAndNotify, decodeDateString, getMonthlyProgressKey, getMonthsFromRange, notifyError } from '../utils/helpers';
+import { catchAndNotify, decodeDateString, getMonthsFromRange, notifyError } from '../utils/helpers';
 
 @Injectable({
     providedIn: 'root'
@@ -22,6 +22,8 @@ export class HabitState {
     private readonly habitProgressService = inject(HabitProgressService);
     private readonly modalService = inject(ModalService);
 
+    private readonly loadedMonthlyKeys = new Set<string>();
+
     public readonly habits = signal<HabitView[]>([]);
     public readonly isLoading = signal<boolean>(false);
 
@@ -29,13 +31,13 @@ export class HabitState {
     public readonly habitProgressMonthly = signal<HabitProgressMonthly[]>([]);
     public readonly isMonthlyLoading = signal<boolean>(false);
 
-    loadHabitsWithProgress(startDate : string, endDate : string) {
+    loadHabitsWithProgress(startDate: string, endDate: string) {
 
         this.isLoading.set(true);
         const period = getMonthsFromRange(startDate, endDate);
 
         this.habitService.getMyHabits().pipe(
-            switchMap((habits : Habit[]) => {
+            switchMap((habits: Habit[]) => {
 
                 if (!habits || habits.length === 0) {
                     return of([]);
@@ -45,7 +47,7 @@ export class HabitState {
                     return this.habitProgressService.getProgressByDateRange(
                         habit.id, startDate, endDate).pipe(
 
-                        map((progressData : HabitProgress[]) => ({
+                        map((progressData: HabitProgress[]) => ({
                             ...habit,
                             progress: progressData,
                             hasProgressError: false
@@ -61,25 +63,25 @@ export class HabitState {
             }),
             finalize(() => this.isLoading.set(false))
         ).subscribe({
-            next: (habitsWithProgress : HabitView[]) => {
+            next: (habitsWithProgress: HabitView[]) => {
                 this.habits.set(habitsWithProgress);
 
-                const newRecords : MonthStatusRecord[] = [];
+                const newRecords: MonthStatusRecord[] = [];
                 habitsWithProgress.forEach(h => {
                     const status = h.hasProgressError ? MonthStatus.ERROR : MonthStatus.SUCCESS;
                     period.forEach(p =>
-                        newRecords.push({ habitId: h.id, year: p.year, month: p.month, status}));
+                        newRecords.push({ habitId: h.id, year: p.year, month: p.month, status }));
                 });
 
                 this.updateMonthStatus(newRecords);
             },
-            error: (err : HttpErrorResponse) => {
+            error: (err: HttpErrorResponse) => {
                 notifyError(err, ModalActions.ERROR_HABITS_LOADING, this.modalService);
             }
         });
     }
 
-    loadHabitStreak(habitId : number) {
+    loadHabitStreak(habitId: number) {
 
         const currentHabit = this.habits().find(h => h.id === habitId);
 
@@ -92,14 +94,14 @@ export class HabitState {
                 this.updateHabit(habitId, { streak: streakValue });
             },
             error: () => {
-                this.updateHabit(habitId, { streak: null});
+                this.updateHabit(habitId, { streak: null });
             }
-        })
+        });
     }
 
-    saveHabit(payload : Partial<HabitView>) {
+    saveHabit(payload: Partial<HabitView>) {
 
-        const { id, progress, name = '' , days = [], ...request } = payload;
+        const { id, progress, name = '', days = [], ...request } = payload;
 
         const request$ = id
             ? this.habitService.updateHabit(id, { name, days, ...request } as UpdateHabitRequest)
@@ -109,8 +111,11 @@ export class HabitState {
             : this.habitService.createHabit({ name, days, ...request } as CreateHabitRequest)
                 .pipe(
                     tap((newHabit) => {
-                        const newHabitView : HabitView = { ...newHabit, progress: [],
-                            hasProgressError: false };
+                        const newHabitView: HabitView = {
+                            ...newHabit,
+                            progress: [],
+                            hasProgressError: false
+                        };
                         this.habits.update(current => [newHabitView, ...current]);
                     })
                 );
@@ -120,34 +125,42 @@ export class HabitState {
         );
     }
 
-    deleteHabit(id : number) {
+    deleteHabit(id: number) {
 
         this.isLoading.set(true);
         this.modalService.showModal(ModalActions.LOADING);
 
         this.habitService.deleteHabit(id).pipe(
             finalize(() => {
-                this.isLoading.set(false)
+                this.isLoading.set(false);
                 this.modalService.dismissLoading();
             })
         ).subscribe({
             next: () => {
                 this.habits.update(currentHabits => currentHabits.filter(h => h.id !== id));
                 this.monthStatusRecord.update(records => records.filter(r => r.habitId !== id));
+                this.habitProgressMonthly.update(records => records.filter(r => r.habitId !== id));
+
+                for (const key of this.loadedMonthlyKeys) {
+                    if (key.endsWith(`-${id}`)) {
+                        this.loadedMonthlyKeys.delete(key);
+                    }
+                }
+
                 this.modalService.showModal(ModalActions.DELETE);
             },
-            error: (err : HttpErrorResponse) => {
+            error: (err: HttpErrorResponse) => {
                 notifyError(err, ModalActions.ERROR_DELETE, this.modalService);
             }
         });
     }
 
-    loadProgress(habitId : number, startDate: string, endDate: string) {
+    loadProgress(habitId: number, startDate: string, endDate: string) {
 
         const period = getMonthsFromRange(startDate, endDate);
 
         const allCached = period.every(m => {
-            const status = this.getMonthStatus({habitId, year: m.year, month: m.month});
+            const status = this.getMonthStatus({ habitId, year: m.year, month: m.month });
             return status === MonthStatus.SUCCESS || status === MonthStatus.LOADING;
         });
 
@@ -166,32 +179,40 @@ export class HabitState {
 
                 this.mutateHabitProgress(habitId, (currentProgress) => {
                     const newIds = new Set(newData.map(p => p.id));
-                    return [...currentProgress.filter(p => !newIds.has(p.id)), ...newData]
+                    return [...currentProgress.filter(p => !newIds.has(p.id)), ...newData];
                 });
             },
             error: () => {
-                this.setMonthStatus(habitId, period, MonthStatus.ERROR); // TODO: Sirve para indicar carga manual del método
+                this.setMonthStatus(habitId, period, MonthStatus.ERROR);
             }
         });
     }
 
-    saveHabitProgress(habitId : number, progressId : number | undefined,
-        payload : CreateHabitProgressRequest | UpdateHabitProgressRequest ) {
+    saveHabitProgress(
+        habitId: number,
+        progressId: number | undefined,
+        payload: CreateHabitProgressRequest | UpdateHabitProgressRequest
+    ) {
 
         const oldRecord = progressId ? this.getProgressRecord(habitId, progressId) : undefined;
         const oldTimes = oldRecord ? oldRecord.timesPerformed : 0;
 
         const request$ = progressId
-            ? this.habitProgressService.updateProgress(progressId,
-                payload as UpdateHabitProgressRequest).pipe(
-                    tap((updateRecord) => {
-                        this.mutateHabitProgress(habitId, (progress) =>
-                            progress.map(p => p.id === updateRecord.id ? updateRecord : p)
-                        )
-                        this.updateMonthlyProgress(habitId, updateRecord.date,
-                            updateRecord.timesPerformed - oldTimes);
-                    })
-                )
+            ? this.habitProgressService.updateProgress(
+                progressId,
+                payload as UpdateHabitProgressRequest
+            ).pipe(
+                tap((updateRecord) => {
+                    this.mutateHabitProgress(habitId, (progress) =>
+                        progress.map(p => p.id === updateRecord.id ? updateRecord : p)
+                    );
+                    this.updateMonthlyProgress(
+                        habitId,
+                        updateRecord.date,
+                        updateRecord.timesPerformed - oldTimes
+                    );
+                })
+            )
             : this.habitProgressService.createProgress(payload as CreateHabitProgressRequest).pipe(
                 tap((newRecord) => {
                     this.mutateHabitProgress(habitId, (progress) => [...progress, newRecord]);
@@ -204,7 +225,7 @@ export class HabitState {
         );
     }
 
-    deleteHabitProgress(habitId : number, progressId : number) {
+    deleteHabitProgress(habitId: number, progressId: number) {
 
         const oldRecord = this.getProgressRecord(habitId, progressId);
 
@@ -212,7 +233,7 @@ export class HabitState {
             tap(() => {
                 this.mutateHabitProgress(habitId, (progress) =>
                     progress.filter(p => p.id !== progressId)
-                )
+                );
                 if (oldRecord) {
                     this.updateMonthlyProgress(habitId, oldRecord.date, -oldRecord.timesPerformed);
                 }
@@ -221,56 +242,73 @@ export class HabitState {
         );
     }
 
-    loadHabitProgressMonthly(years : number[], habitIds : number[]) {
+    loadHabitProgressMonthly(
+        years: number[],
+        options?: { habitIds?: number[]; force?: boolean }
+    ) {
 
-        if (years.length === 0 || habitIds.length === 0) return;
+        const targetIds = options?.habitIds ?? this.habits().map(h => h.id);
+        if (years.length === 0 || targetIds.length === 0) return;
+
+        const force = options?.force ?? false;
+        const yearsToFetch = force
+            ? years
+            : years.filter(year =>
+                targetIds.some(id => !this.loadedMonthlyKeys.has(`${year}-${id}`))
+            );
+
+        if (yearsToFetch.length === 0) return;
+
+        const keysToFetch = yearsToFetch.flatMap(year =>
+            targetIds.map(id => `${year}-${id}`)
+        );
+        keysToFetch.forEach(key => this.loadedMonthlyKeys.add(key));
 
         this.isMonthlyLoading.set(true);
 
-        this.habitProgressService.getMonthlyProgress(years, habitIds).pipe(
+        this.habitProgressService.getMonthlyProgress(yearsToFetch, targetIds).pipe(
             finalize(() => this.isMonthlyLoading.set(false))
-        )
-        .subscribe({
-            next: (newData : HabitProgressMonthly[]) => {
-                this.habitProgressMonthly.update(current => {
-                    const newKeys = new Set(newData.map(d =>
-                        getMonthlyProgressKey(d.year, d.month, d.habitId)
-                    ));
+        ).subscribe({
+            next: (newData: HabitProgressMonthly[]) => {
+                const fetchedYears = new Set(yearsToFetch);
+                const fetchedIds = new Set(targetIds);
 
-                    const filtered = current.filter(d =>
-                        !newKeys.has(getMonthlyProgressKey(d.year, d.month, d.habitId))
-                    );
-
-                    return [...filtered, ...newData];
-                });
+                this.habitProgressMonthly.update(current => [
+                    ...current.filter(d => !(fetchedYears.has(d.year) && fetchedIds.has(d.habitId))),
+                    ...newData,
+                ]);
             },
-            error: () => {} // TODO: Agregar botón para carga manual
+            error: () => {
+                keysToFetch.forEach(key => this.loadedMonthlyKeys.delete(key));
+            }
         });
     }
 
-    private updateHabit(habitId : number, changes : Partial<HabitView>) {
+    private updateHabit(habitId: number, changes: Partial<HabitView>) {
         this.habits.update(habits =>
-            habits.map(h => (h.id === habitId ? { ...h, ...changes} : h))
+            habits.map(h => (h.id === habitId ? { ...h, ...changes } : h))
         );
     }
 
-    private isSameMonthRecord(a : MonthRecord, b : MonthRecord) : boolean {
+    private isSameMonthRecord(a: MonthRecord, b: MonthRecord): boolean {
         return a.habitId === b.habitId && a.year === b.year && a.month === b.month;
     }
 
-    public getMonthStatus(monthRecord : MonthRecord) : MonthStatus | undefined {
+    public getMonthStatus(monthRecord: MonthRecord): MonthStatus | undefined {
         return this.monthStatusRecord().find(s => this.isSameMonthRecord(s, monthRecord))?.status;
     }
 
-    private setMonthStatus(habitId : number, period : { year : number, month : number}[],
-        status : MonthStatus) {
-
+    private setMonthStatus(
+        habitId: number,
+        period: { year: number; month: number }[],
+        status: MonthStatus
+    ) {
         this.updateMonthStatus(
             period.map(p => ({ habitId, year: p.year, month: p.month, status }))
         );
     }
 
-    private updateMonthStatus(newRecords : MonthStatusRecord[]) {
+    private updateMonthStatus(newRecords: MonthStatusRecord[]) {
         this.monthStatusRecord.update(current => {
             const filtered = current.filter(old =>
                 !newRecords.some(n => this.isSameMonthRecord(n, old))
@@ -279,21 +317,22 @@ export class HabitState {
         });
     }
 
-    private mutateHabitProgress(habitId : number,
-        mutator: (currentProgress : HabitProgress[]) => HabitProgress[]) {
-
+    private mutateHabitProgress(
+        habitId: number,
+        mutator: (currentProgress: HabitProgress[]) => HabitProgress[]
+    ) {
         this.habits.update(habits =>
             habits.map(h => (h.id === habitId ? { ...h, progress: mutator(h.progress) } : h))
-        )
+        );
     }
 
-    private getProgressRecord(habitId : number, progressId : number) : HabitProgress | undefined {
+    private getProgressRecord(habitId: number, progressId: number): HabitProgress | undefined {
         return this.habits()
             .find(h => h.id === habitId)?.progress
             .find(p => p.id === progressId);
     }
 
-    private updateMonthlyProgress(habitId : number, dateStr : string, difference : number) {
+    private updateMonthlyProgress(habitId: number, dateStr: string, difference: number) {
 
         if (difference === 0) return;
 
@@ -303,7 +342,7 @@ export class HabitState {
             habitId,
             year: dateDecoded.year,
             month: dateDecoded.month + 1
-        }
+        };
 
         this.habitProgressMonthly.update(current => {
 
@@ -319,10 +358,9 @@ export class HabitState {
                 };
                 return updated;
             } else if (difference > 0) {
-                return [...current, { ...recordToMatch, totalTimesPerformed: difference } as
-                    HabitProgressMonthly]
+                return [...current, { ...recordToMatch, totalTimesPerformed: difference } as HabitProgressMonthly];
             }
             return current;
-        })
+        });
     }
 }

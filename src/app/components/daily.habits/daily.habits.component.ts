@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { addOutline, calendarOutline, checkmarkCircle, checkmarkOutline, documentTextOutline, ellipsisHorizontal, flame, listOutline, personOutline, statsChartOutline } from 'ionicons/icons';
-import { HabitViewRefresh } from 'src/app/classes/habit.view.refresh';
+import { HabitViewRefresh } from 'src/app/classes/refresh/habit.view.refresh';
 import { LongPressDirective } from 'src/app/directives/long.press.directive';
 import { DaysOfWeek } from 'src/app/enums/days.enum';
 import { HabitView } from 'src/app/models/views/habit.view';

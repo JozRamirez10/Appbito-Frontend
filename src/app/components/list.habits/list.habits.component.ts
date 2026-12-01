@@ -6,7 +6,7 @@ import { getTwoMonthlyRangesForDate } from 'src/app/utils/helpers';
 import { IonButton, IonCard, IonCardContent, IonCardHeader, IonCol, IonContent, IonIcon, IonList, IonRefresher, IonRefresherContent, IonRow } from "@ionic/angular/standalone";
 import { addIcons } from 'ionicons';
 import { addSharp, closeSharp } from 'ionicons/icons';
-import { HabitViewRefresh } from 'src/app/classes/habit.view.refresh';
+import { HabitViewRefresh } from 'src/app/classes/refresh/habit.view.refresh';
 import { DetailHabitComponent } from "../detail.habit/detail.habit.component";
 
 @Component({
