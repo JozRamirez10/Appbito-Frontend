@@ -140,8 +140,7 @@
 
         <!-- Right Column: Analytics (Weekly & Monthly) -->
         @if (habits().length > 0) {
-          <div class="col-analytics">
-            <section class="app-card">
+            <section class="app-card col-weekly">
               <div class="app-card-header">
                 <div class="app-card-heading">
                   <ion-icon name="calendar-outline" class="app-card-icon"></ion-icon>
@@ -154,7 +153,7 @@
               />
             </section>
 
-            <section class="app-card">
+            <section class="app-card col-charts">
               <div class="app-card-header">
                 <div class="app-card-heading">
                   <ion-icon name="stats-chart-outline" class="app-card-icon"></ion-icon>
@@ -163,7 +162,6 @@
               </div>
               <app-chart-month-progress />
             </section>
-          </div>
         }
 
       </div>
