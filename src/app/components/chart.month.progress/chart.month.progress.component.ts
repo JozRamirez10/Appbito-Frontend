@@ -7,6 +7,8 @@ import { CALENDAR } from 'src/app/constants/constants';
 import { LongPressDirective } from 'src/app/directives/long.press.directive';
 import { getMonthlyProgressKey } from 'src/app/utils/helpers';
 
+const MONTH_LABELS = CALENDAR.MONTH_NAMES.map(name => name.slice(0, 3));
+
 @Component({
   selector: 'app-chart-month-progress',
   standalone: true,
@@ -17,20 +19,23 @@ import { getMonthlyProgressKey } from 'src/app/utils/helpers';
 })
 export class ChartMonthProgressComponent extends BaseHabitChart {
 
-  private readonly now = new Date();
-  private readonly thisYear = this.now.getFullYear();
-  private readonly thisMonth = this.now.getMonth();
+  private readonly thisYear = new Date().getFullYear();
+  private readonly thisMonth = new Date().getMonth();
 
   readonly currentYear = signal<number>(this.thisYear);
   readonly isCurrentYear = computed<boolean>(() => this.currentYear() === this.thisYear);
-
-  readonly chartCategories = signal<string[]>(
-    CALENDAR.MONTH_NAMES.map(name => name.slice(0, 3))
-  );
+  readonly chartCategories = signal<string[]>(MONTH_LABELS).asReadonly();
 
   override readonly currentMarkerLabel = computed<string | null>(() =>
-    this.isCurrentYear() ? this.chartCategories()[this.thisMonth] : null
+    this.isCurrentYear() ? MONTH_LABELS[this.thisMonth] : null
   );
+
+  override readonly forecastCount = computed<number>(() => {
+    if (!this.isCurrentYear() || this.thisMonth === 0) return 0;
+    return MONTH_LABELS.length - this.thisMonth;
+  });
+
+  private readonly hasHabits = computed<boolean>(() => this.habitState.habits().length > 0);
 
   private readonly yearStats = computed(() => {
     const year = this.currentYear();
@@ -41,11 +46,14 @@ export class ChartMonthProgressComponent extends BaseHabitChart {
     this.yearStats().some(stat => stat.totalTimesPerformed > 0)
   );
 
+  readonly hasChartData = computed<boolean>(() => this.hasHabits() && this.hasYearData());
+
   readonly chartSeries = computed<ApexAxisChartSeries>(() => {
     const habits = this.habitState.habits();
     if (habits.length === 0) return [];
 
     const year = this.currentYear();
+    const isCurrentYear = this.isCurrentYear();
     const statsMap = new Map<string, number>();
 
     for (const stat of this.yearStats()) {
@@ -57,9 +65,10 @@ export class ChartMonthProgressComponent extends BaseHabitChart {
 
     return habits.map(habit => ({
       name: habit.name,
-      data: CALENDAR.MONTH_NAMES.map(
-        (_, index) => statsMap.get(getMonthlyProgressKey(year, index + 1, habit.id)) ?? 0
-      ),
+      data: MONTH_LABELS.map((_, index) => {
+        if (isCurrentYear && index > this.thisMonth) return null;
+        return statsMap.get(getMonthlyProgressKey(year, index + 1, habit.id)) ?? 0;
+      }),
     }));
   });
 
@@ -67,10 +76,8 @@ export class ChartMonthProgressComponent extends BaseHabitChart {
     super();
 
     effect(() => {
-      const hasHabits = this.habitState.habits().length > 0;
+      if (!this.hasHabits()) return;
       const year = this.currentYear();
-
-      if (!hasHabits) return;
 
       untracked(() => {
         this.habitState.loadHabitProgressMonthly([year - 1, year]);
@@ -91,6 +98,7 @@ export class ChartMonthProgressComponent extends BaseHabitChart {
   }
 
   private setYear(year: number): void {
+    if (year === this.currentYear() || year > this.thisYear) return;
     this.resetZoom();
     this.currentYear.set(year);
   }

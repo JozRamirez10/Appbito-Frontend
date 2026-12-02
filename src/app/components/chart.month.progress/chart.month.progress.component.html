@@ -26,6 +26,7 @@
       type="button"
       class="btn-ghost-icon"
       title="Next year"
+      [disabled]="isCurrentYear()"
       (click)="changeYear(1)"
     >
       <ion-icon name="chevron-forward-outline" class="text-lg"></ion-icon>
@@ -34,21 +35,19 @@
 
   <!-- Chart Surface -->
   <div class="app-chart-box">
-    @if (habitState.isMonthlyLoading() && !hasYearData()) {
+    @let isLoading = habitState.isMonthlyLoading();
+
+    @if (isLoading && !hasYearData()) {
       <div class="app-spinner">
         <ion-spinner name="crescent"></ion-spinner>
       </div>
     } @else {
-      @let hasChartData = chartSeries().length > 0 && hasYearData();
-
       <!-- Chart Controls -->
       <div class="app-chart-controls">
-        <app-help-tooltip
-          message="Tap a habit below to hide or show it. Press and hold to isolate it."
-        />
+        <app-help-tooltip [message]="helpHint" />
 
         <div class="app-chart-actions">
-          @if (hasChartData) {
+          @if (hasChartData()) {
             <button
               type="button"
               class="chart-ctrl-btn"
@@ -97,25 +96,25 @@
             type="button"
             class="chart-ctrl-btn"
             title="Reload data"
-            [disabled]="habitState.isMonthlyLoading()"
+            [disabled]="isLoading"
             (click)="reloadData()"
           >
             <ion-icon
               name="refresh-outline"
-              [class.animate-spin]="habitState.isMonthlyLoading()"
+              [class.animate-spin]="isLoading"
             ></ion-icon>
           </button>
         </div>
       </div>
 
-      @if (hasChartData) {
+      @if (hasChartData()) {
         <!-- ApexCharts Canvas -->
         <div
           class="app-chart-canvas"
           [class.is-zoomed]="isZoomed()"
           [class.is-pan-mode]="isPanMode()"
           [class.is-dragging]="isDragging()"
-          [class.is-loading]="habitState.isMonthlyLoading()"
+          [class.is-loading]="isLoading"
           (pointerdown)="onPanStart($event)"
           (pointermove)="onPanMove($event)"
           (pointerup)="onPanEnd()"
@@ -139,7 +138,7 @@
             >
               <span class="chart-pill-dot"></span>
               <span>{{ item.name }}</span>
-              <span class="chart-pill-total">{{ item.total }}</span>
+              <span class="chart-pill-total">{{ item.badge }}</span>
             </button>
           }
         </div>
