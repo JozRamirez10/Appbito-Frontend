@@ -1,8 +1,10 @@
-import { computed, DestroyRef, Directive, effect, ElementRef, inject, Signal, signal, viewChild } from '@angular/core';
+import { computed, DestroyRef, Directive, effect, ElementRef, inject, Signal, signal, untracked, viewChild } from '@angular/core';
 import ApexCharts, { ApexAnnotations, ApexAxisChartSeries, ApexOptions } from 'apexcharts';
 import { addIcons } from 'ionicons';
 import { addOutline, arrowUndoOutline, chevronBackOutline, chevronForwardOutline, handLeftOutline, refreshOutline, removeOutline, todayOutline } from 'ionicons/icons';
+import { UI_HINTS } from 'src/app/constants/constants';
 import { HabitState } from 'src/app/states/habit.state';
+import { getAppTheme } from 'src/app/utils/app.theme';
 import { renderHabitTooltip } from 'src/app/utils/chart.tooltip';
 import { getChartHabitColor, getHabitColor } from 'src/app/utils/habit.colors';
 
@@ -10,7 +12,7 @@ export interface ChartLegendItem {
   id: number;
   name: string;
   color: string;
-  total: number;
+  badge: string;
   hidden: boolean;
 }
 
@@ -19,21 +21,24 @@ interface ZoomRange {
   max: number;
 }
 
-const CHART_ICONS = {
-  chevronBackOutline,
-  chevronForwardOutline,
-  todayOutline,
-  addOutline,
-  removeOutline,
-  handLeftOutline,
-  arrowUndoOutline,
-  refreshOutline,
-};
+interface IsolatedAverage {
+  value: number;
+  color: string;
+}
+
+interface ChartRenderState {
+  series: ApexAxisChartSeries;
+  colors: string[];
+  categories: string[];
+  range: ZoomRange | null;
+  markerLabel: string | null;
+  forecastCount: number;
+  isolatedAverage: IsolatedAverage | null;
+}
 
 const CHART_COLOR_MIX_WEIGHT = 0.45;
 const MIN_ZOOM_SPAN = 2;
 const MIN_PAN_STEP_PX = 35;
-const FALLBACK_ACCENT = '#f43f5e';
 
 @Directive()
 export abstract class BaseHabitChart {
@@ -53,52 +58,76 @@ export abstract class BaseHabitChart {
   abstract readonly chartCategories: Signal<string[]>;
   abstract reloadData(): void;
 
+  readonly helpHint = UI_HINTS.CHART_LEGEND;
   readonly currentMarkerLabel: Signal<string | null> = signal(null);
+  readonly forecastCount: Signal<number> = signal(0);
 
-  private readonly habitEntries = computed(() => {
+  private readonly baseHabitEntries = computed(() => {
     const habits = this.habitState.habits();
     const series = this.chartSeries();
-    const hidden = this.hiddenHabitIds();
+    const forecast = this.forecastCount();
 
     return habits.map((habit, index) => {
-      const data = (series[index]?.data as Array<number | null> | undefined) ?? [];
+      const serie = series[index];
+      const data = (serie?.data as Array<number | null> | undefined) ?? [];
       const total = data.reduce<number>(
         (sum, val) => sum + (typeof val === 'number' ? val : 0),
         0
       );
+      const closedAverage = this.calculateAverage(data, forecast, null);
 
       return {
         habit,
-        serie: series[index],
+        serie,
+        data,
+        closedAverage,
         chartColor: getChartHabitColor(habit.id, CHART_COLOR_MIX_WEIGHT),
         pillColor: getHabitColor(habit.id),
-        total,
-        hidden: hidden.has(habit.id),
+        badge: this.formatLegendBadge(total, closedAverage),
       };
     });
   });
 
-  private readonly visibleEntries = computed(() =>
-    this.habitEntries().filter(entry => !entry.hidden && entry.serie != null)
-  );
+  private readonly visibleEntries = computed(() => {
+    const hidden = this.hiddenHabitIds();
+    return this.baseHabitEntries().filter(
+      entry => !hidden.has(entry.habit.id) && entry.serie != null
+    );
+  });
 
-  readonly legendItems = computed<ChartLegendItem[]>(() =>
-    this.habitEntries().map(({ habit, pillColor, total, hidden }) => ({
-      id: habit.id,
-      name: habit.name,
-      color: pillColor,
-      total,
-      hidden,
-    }))
-  );
+  private readonly isolatedAverage = computed<IsolatedAverage | null>(() => {
+    const visible = this.visibleEntries();
+    if (visible.length !== 1) return null;
 
-  readonly visibleSeries = computed<ApexAxisChartSeries>(() =>
+    const entry = visible[0];
+    const range = this.zoomRange();
+    const value = range
+      ? this.calculateAverage(entry.data, this.forecastCount(), range)
+      : entry.closedAverage;
+
+    if (value === null || value <= 0) return null;
+
+    return { value, color: entry.pillColor };
+  });
+
+  private readonly visibleSeries = computed<ApexAxisChartSeries>(() =>
     this.visibleEntries().map(entry => entry.serie!)
   );
 
-  readonly visibleColors = computed<string[]>(() =>
+  private readonly visibleColors = computed<string[]>(() =>
     this.visibleEntries().map(entry => entry.chartColor)
   );
+
+  readonly legendItems = computed<ChartLegendItem[]>(() => {
+    const hidden = this.hiddenHabitIds();
+    return this.baseHabitEntries().map(({ habit, pillColor, badge }) => ({
+      id: habit.id,
+      name: habit.name,
+      color: pillColor,
+      badge,
+      hidden: hidden.has(habit.id),
+    }));
+  });
 
   readonly isZoomed = computed<boolean>(() => this.zoomRange() !== null);
 
@@ -109,29 +138,36 @@ export abstract class BaseHabitChart {
   readonly canZoomOut = computed<boolean>(() => this.zoomHistory().length > 0);
 
   readonly canReset = computed<boolean>(
-    () => this.zoomRange() !== null || this.hiddenHabitIds().size > 0
+    () => this.zoomRange() !== null || this.legendItems().some(item => item.hidden)
   );
 
   private chartInstance: ApexCharts | null = null;
   private panStartX = 0;
 
   constructor() {
-    addIcons(CHART_ICONS);
+    addIcons({ chevronBackOutline, chevronForwardOutline, todayOutline, addOutline, removeOutline, 
+      handLeftOutline, arrowUndoOutline, refreshOutline,
+    });
 
     effect(() => {
       const container = this.chartContainer()?.nativeElement;
-      const series = this.visibleSeries();
-      const colors = this.visibleColors();
-      const categories = this.chartCategories();
-      const range = this.zoomRange();
-      const markerLabel = this.currentMarkerLabel();
-
       if (!container) {
         this.destroyChart();
         return;
       }
 
-      this.syncChart(container, series, colors, categories, range, markerLabel);
+      const state: ChartRenderState = {
+        series: this.visibleSeries(),
+        colors: this.visibleColors(),
+        categories: this.chartCategories(),
+        range: this.zoomRange(),
+        markerLabel: this.currentMarkerLabel(),
+        forecastCount: this.forecastCount(),
+        isolatedAverage: this.isolatedAverage(),
+      };
+
+      const animate = !untracked(() => this.isDragging());
+      this.syncChart(container, state, animate);
     });
 
     this.destroyRef.onDestroy(() => this.destroyChart());
@@ -139,8 +175,6 @@ export abstract class BaseHabitChart {
 
   zoomIn(): void {
     const total = this.chartCategories().length;
-    if (total <= 3) return;
-
     const current = this.zoomRange();
     const min = current?.min ?? 1;
     const max = current?.max ?? total;
@@ -149,8 +183,8 @@ export abstract class BaseHabitChart {
 
     const newSpan = Math.max(MIN_ZOOM_SPAN, Math.floor(span * 0.6));
     const center = (min + max) / 2;
-    const newMin = Math.max(1, Math.round(center - newSpan / 2));
-    const newMax = Math.min(total, newMin + newSpan);
+    const newMin = Math.max(1, Math.min(total - newSpan, Math.round(center - newSpan / 2)));
+    const newMax = newMin + newSpan;
 
     this.zoomHistory.update(history => [...history, current]);
     this.zoomRange.set({ min: newMin, max: newMax });
@@ -217,6 +251,14 @@ export abstract class BaseHabitChart {
     this.isDragging.set(false);
   }
 
+  protected formatLegendBadge(total: number, _closedAverage: number | null): string {
+    return String(total);
+  }
+
+  protected formatAverage(value: number): string {
+    return String(Number(value.toFixed(1)));
+  }
+
   resetChart(): void {
     this.resetZoom();
     this.hiddenHabitIds.set(new Set());
@@ -225,7 +267,11 @@ export abstract class BaseHabitChart {
   toggleHabitVisibility(habitId: number): void {
     this.hiddenHabitIds.update(current => {
       const next = new Set(current);
-      next.has(habitId) ? next.delete(habitId) : next.add(habitId);
+      if (next.has(habitId)) {
+        next.delete(habitId);
+      } else {
+        next.add(habitId);
+      }
       return next;
     });
   }
@@ -235,13 +281,39 @@ export abstract class BaseHabitChart {
     if (habits.length <= 1) return;
 
     const current = this.hiddenHabitIds();
-    const isAlreadyIsolated = current.size === habits.length - 1 && !current.has(habitId);
+    const isAlreadyIsolated = habits.every(h =>
+      h.id === habitId ? !current.has(h.id) : current.has(h.id)
+    );
 
     this.hiddenHabitIds.set(
       isAlreadyIsolated
         ? new Set()
         : new Set(habits.filter(h => h.id !== habitId).map(h => h.id))
     );
+  }
+
+  private calculateAverage(
+    data: Array<number | null>,
+    forecastCount: number,
+    range: ZoomRange | null
+  ): number | null {
+    const closedLimit = forecastCount > 0
+      ? Math.max(0, data.length - forecastCount)
+      : data.length;
+
+    const startIdx = range ? Math.max(0, range.min - 1) : 0;
+    const endIdx = range ? Math.min(closedLimit, range.max) : closedLimit;
+
+    if (endIdx <= startIdx) return null;
+
+    const values = data
+      .slice(startIdx, endIdx)
+      .filter((val): val is number => typeof val === 'number');
+
+    if (values.length === 0) return null;
+
+    const sum = values.reduce((acc, val) => acc + val, 0);
+    return sum / values.length;
   }
 
   private getCurrentSpan(total: number): number {
@@ -251,30 +323,29 @@ export abstract class BaseHabitChart {
 
   private syncChart(
     container: HTMLDivElement,
-    series: ApexAxisChartSeries,
-    colors: string[],
-    categories: string[],
-    range: ZoomRange | null,
-    markerLabel: string | null
+    state: ChartRenderState,
+    animate: boolean
   ): void {
     if (!this.chartInstance) {
-      this.chartInstance = new ApexCharts(
-        container,
-        this.buildOptions(series, colors, categories, range, markerLabel)
-      );
+      this.chartInstance = new ApexCharts(container, this.buildOptions(state));
       this.chartInstance.render();
       return;
     }
 
     this.chartInstance.updateOptions(
       {
-        series,
-        colors,
-        xaxis: { categories, min: range?.min, max: range?.max },
-        annotations: this.buildAnnotations(markerLabel),
+        series: state.series,
+        colors: state.colors,
+        xaxis: {
+          categories: state.categories,
+          min: state.range?.min,
+          max: state.range?.max,
+        },
+        forecastDataPoints: this.buildForecastConfig(state.forecastCount),
+        annotations: this.buildAnnotations(state.markerLabel, state.isolatedAverage),
       },
       false,
-      true
+      animate
     );
   }
 
@@ -283,42 +354,71 @@ export abstract class BaseHabitChart {
     this.chartInstance = null;
   }
 
-  private getAccentColor(): string {
-    return (
-      getComputedStyle(document.documentElement)
-        .getPropertyValue('--app-accent')
-        .trim() || FALLBACK_ACCENT
-    );
-  }
-
-  private buildAnnotations(markerLabel: string | null): ApexAnnotations {
-    if (!markerLabel) return { xaxis: [] };
-
+  private buildForecastConfig(count: number): ApexOptions['forecastDataPoints'] {
     return {
-      xaxis: [
-        {
-          x: markerLabel,
-          borderColor: this.getAccentColor(),
-          strokeDashArray: 4,
-          opacity: 0.65,
-        },
-      ],
+      count,
+      fillOpacity: 0.35,
+      strokeWidth: 2,
+      dashArray: 4,
     };
   }
 
-  private buildOptions(
-    series: ApexAxisChartSeries,
-    colors: string[],
-    categories: string[],
-    range: ZoomRange | null,
-    markerLabel: string | null
-  ): ApexOptions {
+  private buildAnnotations(
+    markerLabel: string | null,
+    isolatedAverage: IsolatedAverage | null
+  ): ApexAnnotations {
+    const theme = getAppTheme();
+
+    const xaxis = markerLabel
+      ? [
+          {
+            x: markerLabel,
+            borderColor: theme.accent,
+            strokeDashArray: 4,
+            opacity: 0.65,
+          },
+        ]
+      : [];
+
+    const yaxis = isolatedAverage
+      ? [
+          {
+            y: isolatedAverage.value,
+            borderColor: isolatedAverage.color,
+            strokeDashArray: 4,
+            opacity: 0.75,
+            label: {
+              text: `Avg: ${this.formatAverage(isolatedAverage.value)}`,
+              position: 'right',
+              offsetX: -6,
+              offsetY: -4,
+              borderColor: isolatedAverage.color,
+              borderWidth: 1,
+              borderRadius: 4,
+              style: {
+                background: theme.surfaceHeader,
+                color: theme.textPrimary,
+                fontSize: '10px',
+                fontWeight: 600,
+                padding: { left: 6, right: 6, top: 2, bottom: 2 },
+              },
+            },
+          },
+        ]
+      : [];
+
+    return { xaxis, yaxis };
+  }
+
+  private buildOptions(state: ChartRenderState): ApexOptions {
+    const theme = getAppTheme();
+
     return {
-      series,
-      colors,
+      series: state.series,
+      colors: state.colors,
       chart: {
         type: 'area',
-        height: 290,
+        height: 380,
         background: 'transparent',
         fontFamily: 'inherit',
         toolbar: { show: false },
@@ -327,6 +427,7 @@ export abstract class BaseHabitChart {
       },
       theme: { mode: 'dark' },
       stroke: { curve: 'smooth', width: 2.5 },
+      forecastDataPoints: this.buildForecastConfig(state.forecastCount),
       fill: {
         type: 'gradient',
         gradient: {
@@ -343,7 +444,7 @@ export abstract class BaseHabitChart {
         style: { fontSize: '10px', fontWeight: 700 },
         background: {
           enabled: true,
-          foreColor: '#f5f5f5',
+          foreColor: theme.textPrimary,
           borderRadius: 4,
           padding: 3,
           opacity: 0.85,
@@ -352,7 +453,7 @@ export abstract class BaseHabitChart {
       },
       markers: {
         size: 4,
-        strokeColors: '#1e1e1e',
+        strokeColors: theme.surfaceHeader,
         strokeWidth: 2,
         hover: { size: 6, sizeOffset: 2 },
       },
@@ -364,22 +465,22 @@ export abstract class BaseHabitChart {
         padding: { left: 6, right: 12, top: 8, bottom: 0 },
       },
       xaxis: {
-        categories,
-        min: range?.min,
-        max: range?.max,
+        categories: state.categories,
+        min: state.range?.min,
+        max: state.range?.max,
         axisBorder: { show: false },
         axisTicks: { show: false },
-        labels: { style: { colors: '#a3a3a3', fontSize: '11px' } },
+        labels: { style: { colors: theme.textMuted, fontSize: '11px' } },
       },
       yaxis: {
         min: 0,
         forceNiceScale: true,
         labels: {
-          style: { colors: '#737373', fontSize: '11px' },
+          style: { colors: theme.textDim, fontSize: '11px' },
           formatter: (val: number) => Math.round(val).toString(),
         },
       },
-      annotations: this.buildAnnotations(markerLabel),
+      annotations: this.buildAnnotations(state.markerLabel, state.isolatedAverage),
       tooltip: {
         shared: true,
         intersect: false,
@@ -387,6 +488,12 @@ export abstract class BaseHabitChart {
       },
       legend: { show: false },
       responsive: [
+        {
+          breakpoint: 1024,
+          options: {
+            chart: { height: 300 },
+          },
+        },
         {
           breakpoint: 640,
           options: {
