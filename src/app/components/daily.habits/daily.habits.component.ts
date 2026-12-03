@@ -78,19 +78,13 @@ export class DailyHabitsComponent extends HabitViewRefresh {
 
   constructor() {
     super();
-    addIcons({ personOutline, listOutline, addOutline, documentTextOutline, ellipsisHorizontal,
-      checkmarkOutline, checkmarkCircle, flame, calendarOutline, statsChartOutline
+    addIcons({ personOutline, listOutline, addOutline, documentTextOutline, ellipsisHorizontal, 
+      checkmarkOutline, checkmarkCircle, flame, calendarOutline, statsChartOutline,
     });
 
     effect(() => {
       const currentDailyHabits = this.dailyHabits();
-      untracked(() => {
-        currentDailyHabits.forEach(habit => {
-          if (habit.streak === undefined) {
-            this.habitState.loadHabitStreak(habit.id);
-          }
-        });
-      });
+      untracked(() => this.habitState.loadMissingStreaks(currentDailyHabits));
     });
   }
 
