@@ -176,7 +176,7 @@ ion-loading.appbito-loading {
       0 0 28px -8px color-mix(in srgb, var(--app-accent) 22%, transparent);
     padding: 1rem 1.25rem;
     gap: 0.75rem;
-}
+  }
 
   .loading-content {
     color: var(--app-text-primary);
@@ -230,7 +230,7 @@ ion-alert.appbito-alert {
     line-height: 1.5;
     color: var(--app-text-secondary);
     text-align: left;
-}
+  }
 
   .alert-button-group {
     display: flex !important;
@@ -264,7 +264,7 @@ ion-alert.appbito-alert {
     }
 
     &.alert-button-cancel {
-  color: var(--app-text-muted);
+      color: var(--app-text-muted);
 
       &:hover {
         border-color: var(--app-border-hover) !important;
@@ -466,10 +466,33 @@ ion-modal.appbito-modal {
 
   .app-header-inner {
     @apply mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-8;
+
+    &.is-narrow {
+      @apply max-w-4xl;
+    }
+
+    &.is-centered {
+      display: grid;
+      grid-template-columns: minmax(40px, 1fr) minmax(0, auto) minmax(40px, 1fr);
+      align-items: center;
+      gap: 0.75rem;
+
+      .app-nav {
+        justify-self: end;
+      }
+    }
+  }
+
+  .app-header-center {
+    @apply min-w-0 text-center;
   }
 
   .app-container {
     @apply mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8;
+
+    &.is-narrow {
+      @apply max-w-4xl;
+    }
   }
 
   /* Encabezado superior (para otras vistas que aún lo usan dentro de .app-container) */
@@ -501,13 +524,13 @@ ion-modal.appbito-modal {
     @apply flex items-center gap-2 sm:gap-2.5;
   }
 
-  /* Superficie compartida para botones secundarios e icono redondo */
+  /* Superficie compartida para botones elevados */
   %btn-surface {
     border: 1px solid var(--app-border);
     background-color: var(--app-surface-elevated);
     color: var(--app-text-secondary);
 
-    &:hover {
+    &:hover:not(:disabled) {
       border-color: var(--app-border-hover);
       background-color: var(--app-surface-hover);
       color: var(--app-text-bright);
@@ -515,12 +538,25 @@ ion-modal.appbito-modal {
   }
 
   /* Botones */
+  .btn-primary,
+  .btn-secondary,
+  .btn-icon-round,
+  .btn-danger-subtle,
+  .btn-ghost-icon,
+  .chart-ctrl-btn {
+    &:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      transform: none;
+    }
+  }
+
   .btn-primary {
     @apply flex h-10 items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-white transition active:scale-95 sm:px-4;
     background-color: var(--app-accent);
     box-shadow: 0 10px 15px -3px color-mix(in srgb, var(--app-accent) 6%, transparent);
 
-    &:hover {
+    &:hover:not(:disabled) {
       background-color: var(--app-accent-soft);
     }
   }
@@ -544,9 +580,10 @@ ion-modal.appbito-modal {
       color: var(--app-text-bright);
     }
 
-    &:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
+    &.is-active,
+    &.is-danger:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--app-accent) 16%, transparent);
+      color: var(--app-accent-soft);
     }
   }
 
@@ -573,6 +610,47 @@ ion-modal.appbito-modal {
 
   .btn-label {
     @apply hidden sm:inline;
+  }
+
+  .btn-danger-subtle {
+    @apply flex h-10 items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold transition active:scale-95;
+    border: 1px solid color-mix(in srgb, var(--app-accent) 35%, transparent);
+    background-color: color-mix(in srgb, var(--app-accent) 12%, transparent);
+    color: var(--app-accent-soft);
+
+    &:hover:not(:disabled) {
+      border-color: color-mix(in srgb, var(--app-accent) 60%, transparent);
+      background-color: color-mix(in srgb, var(--app-accent) 22%, transparent);
+      color: var(--app-text-bright);
+    }
+  }
+
+  /* Campos de formulario */
+  .app-field-label {
+    @apply flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider;
+    color: var(--app-text-muted);
+  }
+
+  .app-textarea {
+    @apply w-full resize-none rounded-xl px-3 py-2.5 text-sm leading-relaxed transition;
+    border: 1px solid var(--app-border-strong);
+    background-color: var(--app-surface-header);
+    color: var(--app-text-primary);
+
+    &::placeholder {
+      color: var(--app-text-dim);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--app-border-hover);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-note) 25%, transparent);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
   }
 
   /* Tarjetas / Paneles */
@@ -620,12 +698,16 @@ ion-modal.appbito-modal {
     @apply flex items-center gap-2;
   }
 
-  /* Matriz / Tabla reutilizable (Weekly, listas tabulares) */
-  .app-matrix {
-    overflow: hidden;
+  /* Contenedores de superficie elevada (Matriz Weekly y Gráficas) */
+  .app-matrix,
+  .app-chart-box {
     border-radius: 0.75rem;
     border: 1px solid var(--app-border-strong);
     background-color: var(--app-surface-matrix);
+  }
+
+  .app-matrix {
+    overflow: hidden;
   }
 
   .app-matrix-header {
@@ -789,13 +871,7 @@ ion-modal.appbito-modal {
     }
   }
 
-  /* Contenedor estándar para gráficas (sin overflow:hidden para no recortar tooltips) */
-  .app-chart-box {
-    border-radius: 0.75rem;
-    border: 1px solid var(--app-border-strong);
-    background-color: var(--app-surface-matrix);
-  }
-
+  /* Gráficas (controles, lienzo y leyenda) */
   .app-chart-controls {
     @apply flex items-center justify-between gap-2 px-2.5 py-1.5;
     border-radius: 0.75rem 0.75rem 0 0;
@@ -808,27 +884,15 @@ ion-modal.appbito-modal {
   }
 
   .chart-ctrl-btn {
+    @extend %btn-surface;
     @apply inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition active:scale-95;
-    border: 1px solid var(--app-border-strong);
-    background-color: var(--app-surface-elevated);
-    color: var(--app-text-secondary);
+    border-color: var(--app-border-strong);
     cursor: pointer;
-
-    &:hover:not(:disabled) {
-      border-color: var(--app-border-hover);
-      background-color: var(--app-surface-hover);
-      color: var(--app-text-bright);
-    }
 
     &.is-active {
       border-color: color-mix(in srgb, var(--app-accent) 55%, transparent);
       background-color: color-mix(in srgb, var(--app-accent) 18%, transparent);
       color: var(--app-accent-soft);
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
     }
   }
 
@@ -871,15 +935,16 @@ ion-modal.appbito-modal {
   }
 
   .chart-pill {
+    --pill-color: var(--habit-color, var(--app-accent));
     @apply inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium transition active:scale-95;
-    border: 1px solid color-mix(in srgb, var(--habit-color, var(--app-accent)) 35%, transparent);
-    background-color: color-mix(in srgb, var(--habit-color, var(--app-accent)) 14%, var(--app-surface-elevated));
+    border: 1px solid color-mix(in srgb, var(--pill-color) 35%, transparent);
+    background-color: color-mix(in srgb, var(--pill-color) 14%, var(--app-surface-elevated));
     color: var(--app-text-primary);
     cursor: pointer;
 
     &:hover {
-      border-color: color-mix(in srgb, var(--habit-color, var(--app-accent)) 65%, transparent);
-      background-color: color-mix(in srgb, var(--habit-color, var(--app-accent)) 22%, var(--app-surface-elevated));
+      border-color: color-mix(in srgb, var(--pill-color) 65%, transparent);
+      background-color: color-mix(in srgb, var(--pill-color) 22%, var(--app-surface-elevated));
     }
 
     &.is-hidden {
@@ -895,7 +960,7 @@ ion-modal.appbito-modal {
     height: 0.5rem;
     border-radius: 9999px;
     flex-shrink: 0;
-    background-color: var(--habit-color, var(--app-accent));
+    background-color: var(--pill-color, var(--app-accent));
   }
 
   .chart-pill-total {
@@ -915,7 +980,7 @@ ion-modal.appbito-modal {
 .card-content { background-color: #131313; padding: 1rem 0; border-radius: 5px; }
 .text-bold { font-weight: bold; }
 
-// Calendar (se eliminará al migrar calendar-week-progress y habit-detail)
+// Calendar (se eliminará al migrar progress.habit)
 .calendar {
   padding: 10px;
   background-color: #2c2c34;

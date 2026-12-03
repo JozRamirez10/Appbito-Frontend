@@ -170,20 +170,17 @@
 </ion-content>
 
 <ion-modal
-  #modal
   [isOpen]="isOpen()"
   (didDismiss)="isOpen.set(false)"
-  [initialBreakpoint]="0.75"
-  [breakpoints]="[0, 0.75]"
-  class="appbito-sheet-modal"
+  class="appbito-modal"
 >
   <ng-template>
-    @if (selectedHabit()) {
+    @if (selectedHabit(); as habit) {
       <app-detail-habit-progress
         [edit]="true"
-        [habitId]="selectedHabit()!.id"
+        [habitId]="habit.id"
         [day]="selectedDate()"
-        [monthProgress]="selectedHabit()!.progress"
+        [monthProgress]="habit.progress"
       />
     }
   </ng-template>

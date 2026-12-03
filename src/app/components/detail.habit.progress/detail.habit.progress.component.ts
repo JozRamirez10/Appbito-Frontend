@@ -1,123 +1,140 @@
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { Component, inject, Input, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { IonButton, IonCol, IonContent, IonHeader, IonIcon, IonInput, IonRow, IonTextarea, ModalController } from "@ionic/angular/standalone";
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { IonIcon, ModalController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { closeSharp } from 'ionicons/icons';
-import { finalize } from 'rxjs';
+import { addOutline, calendarOutline, checkmarkCircle, checkmarkOutline, closeOutline, documentTextOutline, removeOutline, trashOutline } from 'ionicons/icons';
+import { finalize, Observable } from 'rxjs';
 import { GENERAL, MODAL_CONTROLLER } from 'src/app/constants/constants';
 import { ModalActions } from 'src/app/enums/modal.actions.enum';
 import { CreateHabitProgressRequest, HabitProgress, UpdateHabitProgressRequest } from 'src/app/models/dtos/habit.progress.model';
 import { ModalService } from 'src/app/services/modal.service';
 import { HabitState } from 'src/app/states/habit.state';
+import { getHabitColor } from 'src/app/utils/habit.colors';
 import { formatDateToString } from 'src/app/utils/helpers';
+
+const DEFAULT_TITLE = 'Record progress';
 
 @Component({
   selector: 'app-detail-habit-progress',
   standalone: true,
-  imports: [
-    IonRow, IonContent, IonIcon, IonButton, IonCol, IonHeader, IonInput, IonTextarea,
-    CommonModule,
-    FormsModule
-  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, IonIcon],
   templateUrl: './detail.habit.progress.component.html',
   styleUrls: ['./detail.habit.progress.component.scss'],
 })
 export class DetailHabitProgressComponent implements OnInit {
 
-  @Input() edit : boolean = false;
-  @Input({ required: true }) habitId! : number;
-  @Input({ required: true }) day! : Date | null;
-  @Input() monthProgress: HabitProgress[] = [];
+  readonly edit = input<boolean>(false);
+  readonly habitId = input.required<number>();
+  readonly day = input.required<Date | null>();
+  readonly monthProgress = input<HabitProgress[]>([]);
 
   private readonly habitState = inject(HabitState);
   private readonly modalController = inject(ModalController);
   private readonly modalService = inject(ModalService);
 
-  progressForm : Partial<HabitProgress> = {
-    timesPerformed: 0,
-    note: ''
-  };
+  private formattedDate: string = GENERAL.EMPTY_STRING;
 
-  constructor () {
-    addIcons({ closeSharp });
+  readonly habitName = computed<string>(() =>
+    this.habitState.habits().find(h => h.id === this.habitId())?.name ?? DEFAULT_TITLE
+  );
+  readonly habitColor = computed<string>(() => getHabitColor(this.habitId()));
+
+  readonly progressId = signal<number | undefined>(undefined);
+  readonly timesPerformed = signal<number>(0);
+  readonly note = signal<string>(GENERAL.EMPTY_STRING);
+  readonly isSubmitting = signal<boolean>(false);
+
+  constructor() {
+    addIcons({ closeOutline, calendarOutline, addOutline, removeOutline, documentTextOutline, 
+      checkmarkOutline, checkmarkCircle, trashOutline
+    });
   }
 
-  ngOnInit() : void {
+  ngOnInit(): void {
+    const selectedDay = this.day();
+    if (!selectedDay) return;
 
-    if (!this.day) return;
+    this.formattedDate = formatDateToString(selectedDay);
+    const existing = this.monthProgress().find(p => p.date === this.formattedDate);
 
-    const formattedDate = formatDateToString(this.day);
-    const existing = this.monthProgress.find(p => p.date === formattedDate);
-
-    this.progressForm = existing
-      ? { ...existing }
-      : { habitId: this.habitId, date: formattedDate, timesPerformed: 0,
-        note: GENERAL.EMPTY_STRING };
+    this.progressId.set(existing?.id);
+    this.timesPerformed.set(existing?.timesPerformed ?? 0);
+    this.note.set(existing?.note ?? GENERAL.EMPTY_STRING);
   }
 
-  setDone(increment : number) : void {
-    const currentTimes = this.progressForm.timesPerformed || 0;
-    const newTimes = currentTimes + increment;
-
-    if (newTimes >= 0) {
-      this.progressForm.timesPerformed = newTimes;
-    }
+  setDone(increment: number): void {
+    this.timesPerformed.update(current => Math.max(0, current + increment));
   }
 
-  onSubmit() : void {
+  onNoteInput(event: Event): void {
+    this.note.set((event.target as HTMLTextAreaElement).value);
+  }
 
-    const times = this.progressForm.timesPerformed || 0;
-    const note = this.progressForm.note?.trim() || GENERAL.EMPTY_STRING;
+  onSubmit(event: Event): void {
+    event.preventDefault();
+    if (this.isSubmitting()) return;
+
+    const times = this.timesPerformed();
+    const note = this.note().trim();
 
     if (times <= 0 && note.length === 0) {
       this.modalService.showModal(ModalActions.ERROR_HABIT_PROGRESS_SAVE);
       return;
     }
 
-    this.modalService.showModal(ModalActions.LOADING);
+    const id = this.progressId();
+    if (!id && !this.formattedDate) return;
 
-    const payload = this.progressForm.id
-      ? { timesPerformed: times, note } as UpdateHabitProgressRequest
-      : { habitId: this.habitId, date: this.progressForm.date, timesPerformed: times,
-        note } as CreateHabitProgressRequest;
+    const payload: CreateHabitProgressRequest | UpdateHabitProgressRequest = id
+      ? { timesPerformed: times, note }
+      : { habitId: this.habitId(), date: this.formattedDate, timesPerformed: times, note };
 
-    this.habitState.saveHabitProgress(this.habitId, this.progressForm.id, payload).pipe(
-      finalize(() => this.modalService.dismissLoading())
-    ).subscribe({
-      next: () => {
-        this.modalController.dismiss(null, MODAL_CONTROLLER.SUCCESS);
-        this.modalService.showModal(ModalActions.EDIT);
-      },
-      error: (err) => this.validateErrorToCloseModal(err)
-    });
+    this.executeRequest(
+      this.habitState.saveHabitProgress(this.habitId(), id, payload),
+      ModalActions.EDIT
+    );
   }
 
-  onDeleteHabitProgress() : void {
+  onDeleteHabitProgress(): void {
+    const id = this.progressId();
+    if (!id || this.isSubmitting()) return;
 
-    if(!this.progressForm.id) return;
-
-    this.modalService.showModal(ModalActions.LOADING);
-
-    this.habitState.deleteHabitProgress(this.habitId, this.progressForm.id).pipe(
-      finalize(() => this.modalService.dismissLoading())
-    ).subscribe({
-      next: () => {
-        this.modalController.dismiss(null, MODAL_CONTROLLER.SUCCESS);
-        this.modalService.showModal(ModalActions.DELETE);
-      },
-      error: (err) => this.validateErrorToCloseModal(err)
-    });
+    this.executeRequest(
+      this.habitState.deleteHabitProgress(this.habitId(), id),
+      ModalActions.DELETE
+    );
   }
 
-  closeHabitProgressCanvas() {
+  closeHabitProgressCanvas(): void {
     this.modalController.dismiss(null, MODAL_CONTROLLER.CANCEL);
   }
 
-  private validateErrorToCloseModal(err : HttpErrorResponse) {
-    if (err?.status == HttpStatusCode.Unauthorized || err?.status == HttpStatusCode.Forbidden) {
-      this.closeHabitProgressCanvas()
+  private executeRequest(
+    request$: Observable<unknown>,
+    successAction: ModalActions
+  ): void {
+    this.isSubmitting.set(true);
+    this.modalService.showModal(ModalActions.LOADING);
+
+    request$.pipe(
+      finalize(() => {
+        this.isSubmitting.set(false);
+        this.modalService.dismissLoading();
+      })
+    ).subscribe({
+      next: () => {
+        this.modalController.dismiss(null, MODAL_CONTROLLER.SUCCESS);
+        this.modalService.showModal(successAction);
+      },
+      error: (err: HttpErrorResponse) => this.validateErrorToCloseModal(err),
+    });
+  }
+
+  private validateErrorToCloseModal(err: HttpErrorResponse): void {
+    if (err?.status === HttpStatusCode.Unauthorized || err?.status === HttpStatusCode.Forbidden) {
+      this.closeHabitProgressCanvas();
     }
   }
 }
