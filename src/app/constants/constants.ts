@@ -15,7 +15,7 @@ export const VIEWS = {
     HABIT_VIEW: `${HABIT}/:view`,
     HABIT_ID_VIEW: `${HABIT}/:id/:view`,
     VERIFY: 'verify'
-}
+};
 
 export const PATHS = {
     LOGIN: '/login',
@@ -70,9 +70,9 @@ export const MODAL_MESSAGES = {
     ERROR_SAVE: 'An error occurred while trying to save. Please try again later.',
     ERROR_DELETE: 'An error occurred while trying to delete. Please try again later.',
 
-    ERROR_USER_LOADING: 'An error ocurred while trying to load user data. Please try again later.',
+    ERROR_USER_LOADING: 'An error occurred while trying to load user data. Please try again later.',
     ERROR_HABITS_LOADING: 'We could not retrieve your habits at this time.',
-    ERROR_HABIT_PROGRESS_SAVE: 'You should include the times you have done it or a quick note',
+    ERROR_HABIT_PROGRESS_SAVE: 'You should include the times you have done it or a quick note.',
 
     EXPIRED: 'The session has expired. Please login again.',
     ERROR_SESSION: 'An error has occurred with the session. Please login again.',
@@ -90,28 +90,41 @@ export const FORMS = {
     AUTH: 'authForm'
 } as const;
 
+export const MODAL_CONTROLLER = {
+    SUCCESS: 'success',
+    CANCEL: 'cancel'
+} as const;
+
 export const SPINNERS = {
     CRESCENT: "crescent",
     CIRCLES: "circles"
 } as const;
 
+export const MODAL_VARIANTS = {
+    SUCCESS: 'is-success',
+    ERROR: 'is-error',
+    DEFAULT: 'is-default',
+} as const;
+
+export const LOADING = {
+    CSS_CLASS: 'appbito-loading',
+} as const;
+
 export const TOAST = {
-    COLOR_SUCCESS: 'success',
-    COLOR_ERROR: 'danger',
-    COLOR_DEFAULT: 'dark',
     DURATION: 2500,
     TOP_POSITION: 'top',
-    CSS_CLASS: 'style-toast'
+    CSS_CLASS: 'appbito-toast',
 } as const;
 
 export const ALERTS = {
     DELETE_TITLE: 'Are you sure?',
     DELETE_MESSAGE: "You won't be able to revert this!",
-    CONFIRM_DELETE: ' Yes, delete it!',
+    CONFIRM_DELETE: 'Yes, delete it',
     ROLE_CONFIRM: 'confirm',
     ROLE_CANCEL: 'cancel',
+    CSS_CLASS: 'appbito-alert',
     CSS_CLASS_CONFIRM: 'alert-button-confirm',
-    CSS_CLASS_CANCEL: 'alert-button-cancel'
+    CSS_CLASS_CANCEL: 'alert-button-cancel',
 } as const;
 
 const ZERO = 0;
@@ -142,11 +155,6 @@ export const CALENDAR = {
         'July', 'August', 'September', 'October', 'November', 'December'
     ]
 };
-
-export const MODAL_CONTROLLER = {
-    SUCCESS: 'success',
-    CANCEL: 'cancel'
-}
 
 export const GENERAL = {
     ZERO,
