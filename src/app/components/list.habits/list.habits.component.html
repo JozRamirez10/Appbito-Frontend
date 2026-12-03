@@ -1,50 +1,84 @@
-<ion-content>
-  <div class="safe-area-top safe-area-bottom">
+@let items = habits();
+@let total = items.length;
 
-    <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
-        <ion-refresher-content></ion-refresher-content>
-    </ion-refresher>
+<ion-content class="appbito-content">
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
 
-    <ion-card>
-      <ion-card-header>
-        <ion-row class="ion-align-items-center ion-justify-content-center">
+  <div class="app-page">
+    <!-- Top Header -->
+    <header class="app-header-bar">
+      <div class="app-header-inner is-narrow is-centered">
+        <button
+          type="button"
+          class="btn-icon-round"
+          title="Back to dashboard"
+          aria-label="Back to dashboard"
+          [routerLink]="['/dailyHabits']"
+        >
+          <ion-icon name="arrow-back-outline" class="text-lg"></ion-icon>
+        </button>
 
-          <ion-col size="auto">
-            <ion-button color="danger" [routerLink]="['/dailyHabits']">
-                <ion-icon class="icon-white" slot="icon-only" name="close-sharp"></ion-icon>
-            </ion-button>
-          </ion-col>
+        <div class="app-header-center">
+          <h1 class="app-title">My Habits</h1>
+          <p class="app-subtitle">Manage your routines</p>
+        </div>
 
-          <ion-col>
-            <h4 class="ion-text-center text-white">List of Habits</h4>
-          </ion-col>
+        <nav class="app-nav">
+          <button
+            type="button"
+            class="btn-primary"
+            title="New habit"
+            aria-label="New habit"
+            [routerLink]="['/habit', 'create']"
+          >
+            <ion-icon name="add-outline" class="text-xl"></ion-icon>
+            <span class="btn-label">New</span>
+          </button>
+        </nav>
+      </div>
+    </header>
 
-          <ion-col size="auto">
-            <ion-button color="success" [routerLink]="['/habit']">
-                <ion-icon class="icon-white" slot="icon-only" name="add-sharp"></ion-icon>
-            </ion-button>
-          </ion-col>
+    <!-- Main Content -->
+    <main class="app-container is-narrow">
+      <section class="app-card">
+        <div class="app-card-header">
+          <div class="app-card-heading">
+            <ion-icon name="list-outline" class="app-card-icon"></ion-icon>
+            <h2 class="app-card-title">All Habits</h2>
+          </div>
 
-        </ion-row>
+          @if (total > 0) {
+            <span class="badge-counter">{{ total }}</span>
+          }
+        </div>
 
-      </ion-card-header>
-
-      <ion-card-content>
-        @if (habits().length > 0) {
-          <ion-list>
-            @for (habit of habits(); track habit.id) {
+        @if (isLoading() && total === 0) {
+          <div class="app-spinner">
+            <ion-spinner name="crescent"></ion-spinner>
+          </div>
+        } @else if (total > 0) {
+          <div class="habits-grid">
+            @for (habit of items; track habit.id) {
               <app-detail-habit [habit]="habit" />
             }
-          </ion-list>
+          </div>
         } @else {
-          <ion-card color="warning">
-            <ion-card-content>
-                There aren't habits...
-            </ion-card-content>
-          </ion-card>
+          <div class="app-empty-state">
+            <p class="empty-title">No habits created yet</p>
+            <p class="empty-subtitle">Create your first habit to start tracking your progress.</p>
+            <button
+              type="button"
+              class="btn-primary empty-cta"
+              [routerLink]="['/habit', 'create']"
+            >
+              <ion-icon name="add-outline" class="text-lg"></ion-icon>
+              <span>Create habit</span>
+            </button>
+          </div>
         }
-      </ion-card-content>
-
-    </ion-card>
+      </section>
+    </main>
   </div>
 </ion-content>

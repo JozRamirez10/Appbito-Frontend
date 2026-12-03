@@ -1,72 +1,101 @@
-<ion-card>
-  <ion-card-content>
-    <ion-row class="text-white">
+@let item = habit();
+@let freq = frequency();
+@let isExpanded = viewProgress();
 
-      <ion-col class="ion-align-self-center">
-        <ion-text class="text-bold">{{habit.name}}</ion-text>
-      </ion-col>
+<article class="habit-card" [style.--habit-color]="habitColor()">
+  <!-- Header -->
+  <div class="habit-card-top">
+    <div class="habit-card-title">
+      <span class="habit-color-bar"></span>
+      <h3 class="habit-name" [title]="item.name">{{ item.name }}</h3>
+    </div>
 
-      <ion-col size="auto">
-        <ion-button color="warning" class="me-1" (click)="buttonViewProgress()">
-            <ion-icon class="icon-white" slot="icon-only"
-            [name]="viewProgress ? 'calendar-clear' : 'calendar-clear-outline'"></ion-icon>
-        </ion-button>
+    <div class="habit-card-actions">
+      <button
+        type="button"
+        class="btn-ghost-icon"
+        [class.is-active]="isExpanded"
+        [attr.aria-expanded]="isExpanded"
+        title="View monthly progress"
+        aria-label="View monthly progress"
+        (click)="toggleProgress()"
+      >
+        <ion-icon [name]="isExpanded ? 'calendar' : 'calendar-outline'"></ion-icon>
+      </button>
 
-        <ion-button color="primary" class="me-1" [routerLink]="['/habit', habit.id, 'edit']">
-          <ion-icon class="icon-white" slot="icon-only" name="create-sharp"></ion-icon>
-        </ion-button>
+      <button
+        type="button"
+        class="btn-ghost-icon"
+        title="Edit habit"
+        aria-label="Edit habit"
+        [routerLink]="['/habit', item.id, 'edit']"
+      >
+        <ion-icon name="create-outline"></ion-icon>
+      </button>
 
-        <ion-button color="danger" class="me-1" (click)="remove(habit.id)">
-          <ion-icon class="icon-white" slot="icon-only" name="trash-sharp"></ion-icon>
-        </ion-button>
-      </ion-col>
+      <button
+        type="button"
+        class="btn-ghost-icon is-danger"
+        title="Delete habit"
+        aria-label="Delete habit"
+        (click)="remove()"
+      >
+        <ion-icon name="trash-outline"></ion-icon>
+      </button>
+    </div>
+  </div>
 
-    </ion-row>
-
-    <ion-card class="card-in-card">
-      <ion-card-content>
-        <ion-row class="text-white">
-          @if (habit.description || habit.hour) {
-            <ion-col [ngClass]="!habit.hour ? 'ion-align-items-center' : '' ">
-              <ion-text>{{habit.description}}</ion-text>
-              @if (habit.hour) {
-                <ion-list>
-                  <ion-item lines="none">{{habit.hour}}</ion-item>
-                </ion-list>
-              }
-            </ion-col>
-          }
-          <ion-col [ngClass]="habit.description || habit.hour ? 'ion-text-center' : '' "
-            class="ion-align-self-center">
-            @if (formattedDays === 'All Week' || formattedDays === 'Weekdays' || formattedDays === 'Weekend') {
-              <ion-label>{{formattedDays}}</ion-label>
-            } @else {
-              <ul>
-                @for(day of formattedDays; track $index){
-                  <li>{{day}}</li>
-                }
-              </ul>
-            }
-          </ion-col>
-        </ion-row>
-      </ion-card-content>
-    </ion-card>
-
-    @if (habit.progress.length > 0 && viewProgress) {
-      <app-progress-habit
-        [habitId]="habit.id"
-        [habitProgress]="habit.progress"
-        [edit]="false"
-        [streak]="habit.streak"
-      />
-    } @else if(viewProgress) {
-      <ion-card class="mb-3" style="background-color: var(--ion-color-danger-shade);">
-        <ion-card-content class="ion-text-center" style="color:white;">
-          Not progress this month...
-        </ion-card-content>
-      </ion-card>
+  <!-- Card Body -->
+  <div class="habit-card-body">
+    @if (item.description?.trim(); as description) {
+      <p class="habit-desc">{{ description }}</p>
     }
-  </ion-card-content>
-</ion-card>
 
+    <div class="habit-meta-bar">
+      @if (freq.label) {
+        <span class="meta-chip is-freq">
+          <ion-icon name="repeat-outline"></ion-icon>
+          <span>{{ freq.label }}</span>
+        </span>
+      } @else if (freq.days.length > 0) {
+        <div class="meta-days">
+          @for (day of freq.days; track day) {
+            <span class="day-chip">{{ day }}</span>
+          }
+        </div>
+      }
 
+      @if (item.hour) {
+        <span class="meta-chip is-time">
+          <ion-icon name="time-outline"></ion-icon>
+          <span>{{ item.hour }}</span>
+        </span>
+      }
+
+      @if (item.streak && item.streak > 0) {
+        <span class="badge-streak meta-streak" title="Current streak">
+          <ion-icon name="flame"></ion-icon>
+          <span>{{ item.streak }}</span>
+        </span>
+      }
+    </div>
+
+    @if (isExpanded) {
+      <div class="habit-progress-panel">
+        @if (item.progress.length > 0) {
+          <app-progress-habit
+            [habitId]="item.id"
+            [habitProgress]="item.progress"
+            [edit]="false"
+            [streak]="item.streak"
+          />
+        } @else {
+          <div class="app-empty-state progress-empty">
+            <p class="empty-title">No recent progress</p>
+            <p class="empty-subtitle">Complete this habit to see its monthly calendar here.</p>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</article>
