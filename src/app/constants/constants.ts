@@ -129,13 +129,6 @@ export const ERRORS = {
 
 } as const;
 
-export const CSS_VARIABLES = {
-    SAFE_AREA_TOP: '--ion-safe-area-top',
-    SAFE_AREA_BOTTOM: '--ion-safe-area-bottom',
-    SAFE_AREA_LEFT: '--ion-safe-area-left',
-    SAFE_AREA_RIGHT: '--ion-safe-area-right'
-}
-
 export const HABIT_FREQUENCIES = {
     ALL_WEEK: 'All Week',
     WEEKDAYS: 'Weekdays',
@@ -186,6 +179,29 @@ export const APP = {
     ALLOWED_IMAGE_TYPES: ['image/png', 'image/jpeg', 'image/jpg']
 } as const;
 
+export const CSS_VARIABLES = {
+    SAFE_AREA_TOP: '--ion-safe-area-top',
+    SAFE_AREA_BOTTOM: '--ion-safe-area-bottom',
+    SAFE_AREA_LEFT: '--ion-safe-area-left',
+    SAFE_AREA_RIGHT: '--ion-safe-area-right',
+    APP_ACCENT: '--app-accent',
+    APP_SURFACE_HEADER: '--app-surface-header',
+    APP_SURFACE_MATRIX: '--app-surface-matrix',
+    APP_TEXT_PRIMARY: '--app-text-primary',
+    APP_TEXT_MUTED: '--app-text-muted',
+    APP_TEXT_DIM: '--app-text-dim',
+} as const;
+
+export const THEME_FALLBACKS = {
+    ACCENT: '#f43f5e',
+    SURFACE_HEADER: '#1d1d21',
+    SURFACE_MATRIX: '#2e2e36',
+    TEXT_PRIMARY: '#f5f5f5',
+    TEXT_MUTED: '#a3a3a3',
+    TEXT_DIM: '#737373',
+} as const;
+
 export const UI_HINTS = {
-    HABIT_INTERACTION: 'Tap to toggle · Hold or right-click to edit count & notes'
+    HABIT_INTERACTION: 'Tap to toggle · Hold or right-click to edit count & notes',
+    CHART_LEGEND: 'Tap a habit below to hide or show it. Press and hold to isolate it and view its average.',
 } as const;

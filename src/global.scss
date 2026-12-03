@@ -26,12 +26,11 @@
 - DESIGN TOKENS (Fuente única de colores de Appbito)
 - ------------------------------------------------------------------------- */
 :root {
-
   /* Colores de fondo */
   --black: #0f0f0f;
   --gray: #1d1d21;
-  --gray-secondary: #2E2E36;
-  
+  --gray-secondary: #2e2e36;
+
   /* Acentos semánticos */
   --app-accent: #f43f5e;       /* Coral principal */
   --app-accent-soft: #fb7185;  /* Coral claro / hover */
@@ -42,7 +41,7 @@
   /* Fondo general y header */
   --app-bg: var(--black);                 /* Negro base (inputs, checks, etc.) */
   --app-header-bg: var(--black);          /* Fondo del header superior (negro fijo) */
-  --app-canvas-bg: var(--gray);          /* Fondo general fuera de las tarjetas */
+  --app-canvas-bg: var(--gray);           /* Fondo general fuera de las tarjetas */
 
   /* Efecto difuminado del fondo (0 = desactivado, 1 = activado, o decimales ej. 0.5) */
   --app-canvas-glow-enabled: 1;
@@ -57,7 +56,7 @@
   /* Superficie secundaria / atenuada (controles gráfica, hábitos hechos, header Weekly y filas pares) */
   --app-surface-muted: var(--gray);
 
-/* Superficies */
+  /* Superficies */
   --app-surface-card: var(--black);
   --app-surface-checked: var(--app-surface-muted);
   --app-surface-row-even: var(--app-surface-muted);
@@ -169,7 +168,7 @@ ion-popover.appbito-popover {
   padding: 0.4rem 0.625rem;
 
   &.is-two-col {
-    grid-template-columns: repeat(2, minmax(110px, 1fr));
+    grid-template-columns: repeat(2, minmax(135px, 1fr));
   }
 }
 
@@ -194,10 +193,28 @@ ion-popover.appbito-popover {
   max-width: 110px;
 }
 
-.app-tt-val {
+.app-tt-metrics {
   margin-left: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-tt-val {
   font-weight: 700;
   color: var(--app-text-bright);
+}
+
+.app-tt-delta {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--app-text-muted);
+
+  &.is-flat {
+    color: var(--app-text-dim);
+  }
 }
 
 .app-tt-empty {
@@ -249,7 +266,7 @@ ion-popover.appbito-popover {
   }
 
   .app-header-inner {
-    @apply mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 py-4 sm:px-6 sm:py-5 lg:px-8;
+    @apply mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-8;
   }
 
   .app-container {
@@ -285,6 +302,19 @@ ion-popover.appbito-popover {
     @apply flex items-center gap-2 sm:gap-2.5;
   }
 
+  /* Superficie compartida para botones secundarios e icono redondo */
+  %btn-surface {
+    border: 1px solid var(--app-border);
+    background-color: var(--app-surface-elevated);
+    color: var(--app-text-secondary);
+
+    &:hover {
+      border-color: var(--app-border-hover);
+      background-color: var(--app-surface-hover);
+      color: var(--app-text-bright);
+    }
+  }
+
   /* Botones */
   .btn-primary {
     @apply flex h-10 items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold text-white transition active:scale-95 sm:px-4;
@@ -297,38 +327,27 @@ ion-popover.appbito-popover {
   }
 
   .btn-secondary {
+    @extend %btn-surface;
     @apply flex h-10 items-center justify-center gap-2 rounded-xl px-2.5 text-sm font-medium transition active:scale-95 sm:px-3.5;
-    border: 1px solid var(--app-border);
-    background-color: var(--app-surface-elevated);
-    color: var(--app-text-secondary);
-
-    &:hover {
-      border-color: var(--app-border-hover);
-      background-color: var(--app-surface-hover);
-      color: var(--app-text-bright);
-    }
   }
 
   .btn-icon-round {
+    @extend %btn-surface;
     @apply flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95;
-    border: 1px solid var(--app-border);
-    background-color: var(--app-surface-elevated);
-    color: var(--app-text-secondary);
-
-    &:hover {
-      border-color: var(--app-border-hover);
-      background-color: var(--app-surface-hover);
-      color: var(--app-text-bright);
-    }
   }
 
   .btn-ghost-icon {
     @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition active:scale-95;
     color: var(--app-text-muted);
 
-    &:hover {
+    &:hover:not(:disabled) {
       background-color: var(--app-surface-hover);
       color: var(--app-text-bright);
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
     }
   }
 
@@ -441,6 +460,17 @@ ion-popover.appbito-popover {
     color: var(--app-text-muted);
   }
 
+  /* Texto truncado compartido para nombres de hábitos */
+  .habit-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--app-text-primary);
+  }
+
   /* Etiquetas responsivas (móvil vs escritorio) */
   .label-full {
     @apply hidden sm:inline;
@@ -451,39 +481,30 @@ ion-popover.appbito-popover {
   }
 
   /* Barras de progreso compartidas (Daily & Weekly micro-bars) */
-  .app-progress-track {
+  .app-progress-track,
+  .progress-track {
     @apply w-full overflow-hidden rounded-full;
     background-color: var(--app-border);
-  }
-
-  .app-progress-fill {
-    @apply h-full rounded-full transition-all duration-300;
-    background-color: var(--app-accent);
-
-    &.is-completed {
-      background-image: linear-gradient(to right, var(--app-accent), var(--app-streak));
-    }
   }
 
   .progress-track {
     margin-bottom: 1rem;
     height: 0.375rem;
-    width: 100%;
-    overflow: hidden;
-    border-radius: 9999px;
-    background-color: var(--app-border);
   }
 
+  .app-progress-fill,
   .progress-fill {
-    height: 100%;
-    border-radius: 9999px;
+    @apply h-full rounded-full;
     background-color: var(--app-accent);
     transition: width 300ms ease, background 300ms ease;
 
     &.is-completed {
       background-image: linear-gradient(to right, var(--app-accent), var(--app-streak));
-      box-shadow: 0 0 8px color-mix(in srgb, var(--app-accent) 35%, transparent);
     }
+  }
+
+  .progress-fill.is-completed {
+    box-shadow: 0 0 8px color-mix(in srgb, var(--app-accent) 35%, transparent);
   }
 
   /* Badges e indicadores */
@@ -541,7 +562,7 @@ ion-popover.appbito-popover {
     height: 5px;
     border-radius: 9999px;
     background-color: var(--app-note);
-    box-shadow: 0 0 0 1px rgba(15, 15, 15, 0.5);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--app-bg) 50%, transparent);
   }
 
   /* Estados de carga y vacío */
@@ -680,7 +701,7 @@ ion-popover.appbito-popover {
 
   .chart-pill-total {
     @apply rounded px-1 text-[10px] font-bold;
-    background-color: rgba(15, 15, 15, 0.45);
+    background-color: color-mix(in srgb, var(--app-bg) 45%, transparent);
     color: var(--app-text-secondary);
   }
 }
