@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { calendar, calendarOutline, createOutline, flame, repeatOutline, timeOutline, trashOutline } from 'ionicons/icons';
-import { ProgressHabitComponent } from 'src/app/components/progress.habit/progress.habit.component';
+import { CalendarProgressComponent } from 'src/app/components/calendar.progress/calendar.progress.component';
 import { HABIT_FREQUENCIES } from 'src/app/constants/constants';
 import { DaysOfWeek } from 'src/app/enums/days.enum';
 import { HabitView } from 'src/app/models/views/habit.view';
@@ -49,7 +49,7 @@ function resolveFrequency(rawDays?: Iterable<string> | null): FrequencyInfo {
   selector: 'app-detail-habit',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IonIcon, RouterLink, ProgressHabitComponent],
+  imports: [IonIcon, RouterLink, CalendarProgressComponent],
   host: {
     '[class.is-expanded]': 'viewProgress()',
   },

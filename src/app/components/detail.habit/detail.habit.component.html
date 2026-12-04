@@ -82,19 +82,10 @@
 
     @if (isExpanded) {
       <div class="habit-progress-panel">
-        @if (item.progress.length > 0) {
-          <app-progress-habit
-            [habitId]="item.id"
-            [habitProgress]="item.progress"
-            [edit]="false"
-            [streak]="item.streak"
-          />
-        } @else {
-          <div class="app-empty-state progress-empty">
-            <p class="empty-title">No recent progress</p>
-            <p class="empty-subtitle">Complete this habit to see its monthly calendar here.</p>
-          </div>
-        }
+        <app-calendar-progress
+          [habitId]="item.id"
+          [edit]="false"
+        />
       </div>
     }
   </div>
