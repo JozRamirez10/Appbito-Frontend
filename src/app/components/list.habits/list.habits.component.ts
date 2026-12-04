@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IonContent, IonIcon, IonRefresher, IonRefresherContent, IonSpinner } from '@ionic/angular/standalone';
+import { IonContent, IonIcon, IonRefresher, IonRefresherContent, IonRouterLink, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { addOutline, arrowBackOutline, listOutline } from 'ionicons/icons';
 import { HabitViewRefresh } from 'src/app/classes/refresh/habit.view.refresh';
@@ -18,6 +18,7 @@ import { getTwoMonthlyRangesForDate } from 'src/app/utils/helpers';
     IonRefresherContent,
     IonSpinner,
     RouterLink,
+    IonRouterLink,
     DetailHabitComponent,
   ],
   templateUrl: './list.habits.component.html',

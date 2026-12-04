@@ -179,6 +179,8 @@ export class HabitState {
       retry(APP.RETRY)
     ).subscribe({
       next: (newData) => {
+        if (!this.habits().some(h => h.id === habitId)) return;
+
         this.setMonthStatus(habitId, period, MonthStatus.SUCCESS);
         if (newData.length === 0) return;
 
@@ -188,6 +190,7 @@ export class HabitState {
         });
       },
       error: () => {
+        if (!this.habits().some(h => h.id === habitId)) return;
         this.setMonthStatus(habitId, period, MonthStatus.ERROR);
       },
     });
