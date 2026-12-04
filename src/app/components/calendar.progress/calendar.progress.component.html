@@ -1,81 +1,139 @@
-<div class="calendar">
-  <div class="calendar-header">
-    <ion-button fill="clear" color="dark" (click)="changeMonth(-1)">
-      <ion-icon slot="icon-only" name="caret-back-outline"></ion-icon>
-    </ion-button>
+@let stats = monthStats();
+@let loading = isLoading();
+@let error = hasError();
 
-    <ion-text>
-      {{monthNames[currentDate().getMonth()]}} {{currentDate().getFullYear()}}
-    </ion-text>
+<div class="cal-shell app-matrix" [style.--habit-color]="habitColor()">
+  <!-- Month Navigation Header -->
+  <div class="cal-header app-matrix-header">
+    <button
+      type="button"
+      class="btn-ghost-icon"
+      title="Previous month"
+      aria-label="Previous month"
+      (click)="changeMonth(-1)"
+    >
+      <ion-icon name="chevron-back-outline"></ion-icon>
+    </button>
 
-    <ion-button fill="clear" color="dark" (click)="changeMonth(1)">
-      <ion-icon slot="icon-only" name="caret-forward-outline"></ion-icon>
-    </ion-button>
+    <div class="app-toolbar-group">
+      <span class="app-toolbar-title">{{ currentMonthLabel() }}</span>
+
+      @if (loading) {
+        <ion-spinner name="crescent" class="cal-spinner"></ion-spinner>
+      } @else if (!isCurrentMonth()) {
+        <button type="button" class="btn-today" (click)="goToCurrentMonth()">
+          Today
+        </button>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="btn-ghost-icon"
+      title="Next month"
+      aria-label="Next month"
+      (click)="changeMonth(1)"
+    >
+      <ion-icon name="chevron-forward-outline"></ion-icon>
+    </button>
   </div>
 
-  <!--
-  TODO: Agregar el estado de currentMonthStatus === ERROR y botón retry
-  -->
+  <!-- Error Banner -->
+  @if (error) {
+    <div class="cal-error" role="alert">
+      <div class="cal-error-msg">
+        <ion-icon name="cloud-offline-outline"></ion-icon>
+        <span>Couldn't load progress for this month.</span>
+      </div>
 
-  <div class="table-responsive">
-    <table class="table table-striped-columns text-center align-middle">
-      <thead>
-        <tr>
-          @for (day of weekDays; track $index) {
-            <th>{{ day }}</th>
+      <button type="button" class="cal-retry-btn" (click)="retryCurrentMonth()">
+        <ion-icon name="refresh-outline"></ion-icon>
+        <span>Retry</span>
+      </button>
+    </div>
+  }
+
+  <!-- Weekday Labels -->
+  <div class="cal-weekdays" aria-hidden="true">
+    @for (day of weekDays; track $index) {
+      <span class="app-col-label">{{ day }}</span>
+    }
+  </div>
+
+  <!-- Days Grid -->
+  <div class="cal-grid" [class.is-loading]="loading">
+    @for (cell of calendarCells(); track cell.key) {
+      @if (cell.date) {
+        <button
+          type="button"
+          class="cal-day"
+          [class.is-done]="cell.done > 0"
+          [class.is-today]="cell.isToday"
+          [class.is-future]="cell.isFuture"
+          [class.is-interactive]="cell.isInteractive"
+          [disabled]="!cell.isInteractive"
+          [title]="cell.title"
+          (click)="openDayDetail(cell)"
+        >
+          <span class="cal-day-num">{{ cell.dayNumber }}</span>
+
+          @if (cell.done > 1) {
+            <span class="cal-day-count">{{ cell.done }}x</span>
           }
-        </tr>
-      </thead>
-      <tbody class="days">
-        @for (week of calendarWeeks(); track $index) {
-          <tr>
-            @for (day of week; track $index) {
 
-              @let done = getDoneCount(day);
-              @let note = hasNoteData(day);
-              @let verify = !edit ? note : true;
-
-              <td class="day" [class.selected]="isToday(day)"
-                (click)="(verify && day !== null) ? loadHabitProgress(day) : null">
-
-                <div [class.done]="done > 0">
-                  {{ day ? day.getDate() : '' }}
-
-                  <div [ngClass]="{'d-flex justify-content-evenly align-items-center': done > 1 && note }">
-
-                    @if (done > 1) {
-                      <div class="d-inline-block p-0 m-0 align-middle text-warning" [ngClass]="{'me-2' : note}">
-                        {{done}}
-                      </div>
-                    }
-
-                    @if (note) {
-                      <div class="d-inline-block p-0 m-0 align-middle">
-                        <ion-icon name="reader-outline" color="warning" style="display: block;"></ion-icon>
-                      </div>
-                    }
-                  </div>
-                </div>
-              </td>
-            }
-          </tr>
-        }
-      </tbody>
-    </table>
+          @if (cell.hasNote) {
+            <span class="note-dot" aria-hidden="true"></span>
+          }
+        </button>
+      } @else {
+        <span class="cal-day-empty" aria-hidden="true"></span>
+      }
+    }
   </div>
 
+  <!-- Monthly Summary & Legend -->
+  <div class="cal-footer">
+    <div class="cal-summary">
+      @if (stats.completedDays > 0) {
+        <span class="cal-stat-strong">
+          {{ stats.completedDays }} {{ stats.completedDays === 1 ? 'day' : 'days' }}
+        </span>
+        @if (stats.totalCompletions > stats.completedDays) {
+          <span class="cal-stat-sep" aria-hidden="true">·</span>
+          <span>{{ stats.totalCompletions }}x total</span>
+        }
+      } @else {
+        <span>No activity this month</span>
+      }
+    </div>
+
+    <div class="cal-legend">
+      <span class="cal-legend-item">
+        <span class="cal-legend-dot is-done"></span>
+        <span>Done</span>
+      </span>
+
+      <span class="cal-legend-item">
+        <span class="cal-legend-dot is-note"></span>
+        <span>Note</span>
+      </span>
+    </div>
+  </div>
 </div>
 
-<ion-modal #modal [isOpen]="isOpen()" (didDismiss)="handleModalDismiss($event)" [initialBreakpoint]="0.75"
- [breakpoints]="[0, 0.75]">
+<ion-modal
+  [isOpen]="isOpen()"
+  (didDismiss)="closeModal()"
+  class="appbito-modal"
+>
   <ng-template>
-
-    <app-detail-habit-progress
-      [edit]="edit"
-      [habitId]="habitId"
-      [day]="selectedDay()"
-      [monthProgress]="habitProgress()"
-    />
-
+    @if (selectedDay(); as day) {
+      <app-detail-habit-progress
+        [edit]="edit()"
+        [habitId]="habitId()"
+        [day]="day"
+        [monthProgress]="habitProgress()"
+      />
+    }
   </ng-template>
 </ion-modal>

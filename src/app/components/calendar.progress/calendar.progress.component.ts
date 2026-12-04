@@ -1,143 +1,232 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, inject, Input, OnInit, signal } from '@angular/core';
-
-import { getDone, getMonthlyRanges, getTwoMonthlyRangesForDate, hasNote, isToday } from 'src/app/utils/helpers';
-import { DetailHabitProgressComponent } from "../detail.habit.progress/detail.habit.progress.component";
-
-import { IonButton, IonIcon, IonModal, IonText } from "@ionic/angular/standalone";
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { IonIcon, IonModal, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { caretBackOutline, caretForwardOutline, cloudOfflineOutline, readerOutline } from 'ionicons/icons';
+import { chevronBackOutline, chevronForwardOutline, cloudOfflineOutline, refreshOutline } from 'ionicons/icons';
 import { CALENDAR } from 'src/app/constants/constants';
 import { MonthStatus } from 'src/app/enums/month.status.enum';
-import { ModalService } from 'src/app/services/modal.service';
+import { HabitProgress } from 'src/app/models/dtos/habit.progress.model';
 import { HabitState } from 'src/app/states/habit.state';
+import { getHabitColor } from 'src/app/utils/habit.colors';
+import { formatDateToString, getMonthlyRanges, getTwoMonthlyRangesForDate } from 'src/app/utils/helpers';
+import { DetailHabitProgressComponent } from '../detail.habit.progress/detail.habit.progress.component';
+
+interface CalendarCell {
+  readonly key: string;
+  readonly date: Date | null;
+  readonly dayNumber: number | null;
+  readonly done: number;
+  readonly hasNote: boolean;
+  readonly isToday: boolean;
+  readonly isFuture: boolean;
+  readonly isInteractive: boolean;
+  readonly title: string;
+}
+
+interface DayProgressSummary {
+  done: number;
+  hasNote: boolean;
+}
+
+const EMPTY_PROGRESS: HabitProgress[] = [];
+
+function createEmptyCell(key: string): CalendarCell {
+  return {
+    key,
+    date: null,
+    dayNumber: null,
+    done: 0,
+    hasNote: false,
+    isToday: false,
+    isFuture: false,
+    isInteractive: false,
+    title: '',
+  };
+}
+
+function buildCellTitle(done: number, note: boolean, canEdit: boolean): string {
+  if (done > 0 && note) return `${done}x completed · View note`;
+  if (done > 0) return `${done}x completed`;
+  if (note) return 'View note';
+  return canEdit ? 'Log progress' : '';
+}
 
 @Component({
   selector: 'app-calendar-progress',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IonIcon, IonModal, IonSpinner, DetailHabitProgressComponent],
   templateUrl: './calendar.progress.component.html',
   styleUrls: ['./calendar.progress.component.scss'],
-  standalone: true,
-  imports: [
-    IonButton, IonModal, IonText, IonIcon,
-    CommonModule,
-    DetailHabitProgressComponent
-],
 })
-export class CalendarProgressComponent implements OnInit {
-
-  @Input() edit : boolean = false;
-  @Input({required: true}) habitId! : number;
+export class CalendarProgressComponent {
 
   private readonly habitState = inject(HabitState);
-  private readonly modalService = inject(ModalService);
 
-  currentDate = signal<Date>(new Date());
-  calendarWeeks = signal<Date[][]>([]);
+  readonly edit = input<boolean>(false);
+  readonly habitId = input.required<number>();
 
-  isOpen = signal<boolean>(false);
-  selectedDay = signal<Date | null>(null);
+  readonly weekDays: readonly string[] = CALENDAR.WEEKDAYS;
 
-  readonly weekDays : string[] = CALENDAR.WEEKDAYS;
-  readonly monthNames : string [] = CALENDAR.MONTH_NAMES;
+  readonly currentDate = signal<Date>(new Date());
+  readonly isOpen = signal<boolean>(false);
+  readonly selectedDay = signal<Date | null>(null);
 
-  habitProgress = computed(() => {
-    const habit = this.habitState.habits().find(h => h.id === this.habitId);
-    return habit?.progress || [];
+  readonly habitColor = computed<string>(() => getHabitColor(this.habitId()));
+
+  readonly habitProgress = computed<HabitProgress[]>(() => {
+    const id = this.habitId();
+    return this.habitState.habits().find(h => h.id === id)?.progress ?? EMPTY_PROGRESS;
   });
 
-  currentMonthStatus = computed(() => {
+  readonly currentMonthLabel = computed<string>(() => {
     const date = this.currentDate();
-    const status = this.habitState.getMonthStatus({
-      habitId: this.habitId,
+    return `${CALENDAR.MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+  });
+
+  readonly isCurrentMonth = computed<boolean>(() => {
+    const date = this.currentDate();
+    const now = new Date();
+    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+  });
+
+  private readonly currentMonthStatus = computed<MonthStatus>(() => {
+    const date = this.currentDate();
+    return this.habitState.getMonthStatus({
+      habitId: this.habitId(),
       year: date.getFullYear(),
-      month: date.getMonth()
-    });
-    return status ?? MonthStatus.SUCCESS;
+      month: date.getMonth(),
+    }) ?? MonthStatus.SUCCESS;
+  });
+
+  readonly isLoading = computed<boolean>(() => this.currentMonthStatus() === MonthStatus.LOADING);
+  readonly hasError = computed<boolean>(() => this.currentMonthStatus() === MonthStatus.ERROR);
+
+  private readonly progressByDate = computed<ReadonlyMap<string, DayProgressSummary>>(() => {
+    const map = new Map<string, DayProgressSummary>();
+
+    for (const entry of this.habitProgress()) {
+      const done = entry.timesPerformed >= 1 ? entry.timesPerformed : 0;
+      const note = Boolean(entry.note?.length);
+      const existing = map.get(entry.date);
+
+      if (existing) {
+        if (existing.done === 0 && done > 0) existing.done = done;
+        if (note) existing.hasNote = true;
+      } else {
+        map.set(entry.date, { done, hasNote: note });
+      }
+    }
+
+    return map;
+  });
+
+  readonly calendarCells = computed<readonly CalendarCell[]>(() => {
+    const date = this.currentDate();
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const canEdit = this.edit();
+    const progressMap = this.progressByDate();
+
+    const firstDayOfMonth = new Date(year, month, 1).getDay();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+    const leadingEmpty = (firstDayOfMonth + 6) % 7;
+
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+    const cells: CalendarCell[] = [];
+
+    for (let i = 0; i < leadingEmpty; i++) {
+      cells.push(createEmptyCell(`lead-${year}-${month}-${i}`));
+    }
+
+    for (let dayNum = 1; dayNum <= totalDays; dayNum++) {
+      const dayDate = new Date(year, month, dayNum);
+      const dayTime = dayDate.getTime();
+      const dateKey = formatDateToString(dayDate);
+      const summary = progressMap.get(dateKey);
+
+      const done = summary?.done ?? 0;
+      const note = summary?.hasNote ?? false;
+
+      cells.push({
+        key: dateKey,
+        date: dayDate,
+        dayNumber: dayNum,
+        done,
+        hasNote: note,
+        isToday: dayTime === todayStart,
+        isFuture: dayTime > todayStart,
+        isInteractive: canEdit || note,
+        title: buildCellTitle(done, note, canEdit),
+      });
+    }
+
+    const trailingEmpty = (7 - (cells.length % 7)) % 7;
+    for (let i = 0; i < trailingEmpty; i++) {
+      cells.push(createEmptyCell(`trail-${year}-${month}-${i}`));
+    }
+
+    return cells;
+  });
+
+  readonly monthStats = computed(() => {
+    let completedDays = 0;
+    let totalCompletions = 0;
+
+    for (const cell of this.calendarCells()) {
+      if (cell.done > 0) {
+        completedDays++;
+        totalCompletions += cell.done;
+      }
+    }
+
+    return { completedDays, totalCompletions };
   });
 
   constructor() {
-    addIcons({
-      caretBackOutline,
-      caretForwardOutline,
-      readerOutline,
-      cloudOfflineOutline
+    addIcons({ chevronBackOutline, chevronForwardOutline, cloudOfflineOutline, refreshOutline });
+
+    effect(() => {
+      const id = this.habitId();
+      const date = this.currentDate();
+
+      untracked(() => {
+        if (!id) return;
+        this.loadMonthProgress(id, date, this.isCurrentMonth());
+      });
     });
   }
 
-  ngOnInit() {
-    this.generateCalendar(this.currentDate());
-    const ranges = getTwoMonthlyRangesForDate(this.currentDate());
-    this.fetchData(ranges.start, ranges.end);
-  }
-
-  generateCalendar(date : Date) {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const firstDayOfMonth = new Date(year, month, 1).getDay();
-    const totalDays = new Date(year, month + 1, 0).getDate();
-
-    const offset = (firstDayOfMonth + 6) % 7;
-
-    const daysInMonth = new Array(offset).fill(null).concat(
-      Array.from({ length: totalDays }, (_, i) => new Date(year, month, i + 1))
-    )
-
-    const weeks: Date[][] = [];
-    for (let i = 0; i < daysInMonth.length; i += 7) {
-      weeks.push(daysInMonth.slice(i, i + 7));
-    }
-    this.calendarWeeks.set(weeks);
-  }
-
-  changeMonth(offset : number) {
+  changeMonth(offset: number): void {
     const current = this.currentDate();
-    const newDate = this.generateDateWithOffset(current, offset);
-
-    this.currentDate.set(newDate);
-    this.generateCalendar(newDate);
-
-    const ranges = getMonthlyRanges(newDate);
-    this.fetchData(ranges.start, ranges.end);
+    this.currentDate.set(new Date(current.getFullYear(), current.getMonth() + offset, 1));
   }
 
-  generateDateWithOffset(date : Date, offset : number) : Date {
-    return new Date(date.getFullYear(), date.getMonth() + offset, 1);
+  goToCurrentMonth(): void {
+    if (this.isCurrentMonth()) return;
+    this.currentDate.set(new Date());
   }
 
-  fetchData(startDate : string, endDate : string) {
-    this.habitState.loadProgress(this.habitId, startDate, endDate);
+  retryCurrentMonth(): void {
+    this.loadMonthProgress(this.habitId(), this.currentDate(), false);
   }
 
-  isToday(day : Date) : boolean {
-    return isToday(day);
+  openDayDetail(cell: CalendarCell): void {
+    if (!cell.date || !cell.isInteractive) return;
+    this.selectedDay.set(cell.date);
+    this.isOpen.set(true);
   }
 
-  getDoneCount(day : Date) : number {
-    if (day != null) {
-      return getDone(day, this.habitProgress());
-    }
-    return 0;
-  }
-
-  hasNoteData(day : Date) : boolean {
-    if (!day) return false;
-    return hasNote(day, this.habitProgress());
-  }
-
-  loadHabitProgress(day : Date) {
-    if (day) {
-      this.selectedDay.set(day);
-      this.isOpen.set(true);
-    }
-  }
-
-  retryCurrentMonth() {
-    const ranges = getMonthlyRanges(this.currentDate());
-    this.fetchData(ranges.start, ranges.end);
-  }
-
-  handleModalDismiss(event: any) {
+  closeModal(): void {
     this.isOpen.set(false);
+    this.selectedDay.set(null);
   }
 
+  private loadMonthProgress(habitId: number, date: Date, includeAdjacent: boolean): void {
+    const ranges = includeAdjacent
+      ? getTwoMonthlyRangesForDate(date)
+      : getMonthlyRanges(date);
+    this.habitState.loadProgress(habitId, ranges.start, ranges.end);
+  }
 }
