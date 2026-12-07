@@ -121,6 +121,8 @@
   color: var(--app-text-secondary);
   font-variant-numeric: tabular-nums;
   cursor: default;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
 
   &.is-future:not(.is-done) {

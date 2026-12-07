@@ -3,8 +3,11 @@ import { IonIcon, IonModal, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { chevronBackOutline, chevronForwardOutline, cloudOfflineOutline, refreshOutline } from 'ionicons/icons';
 import { CALENDAR } from 'src/app/constants/constants';
+import { LongPressDirective } from 'src/app/directives/long.press.directive';
 import { MonthStatus } from 'src/app/enums/month.status.enum';
 import { HabitProgress } from 'src/app/models/dtos/habit.progress.model';
+import { HabitView } from 'src/app/models/views/habit.view';
+import { HabitProgressActionService } from 'src/app/services/habit.progress.action.service';
 import { HabitState } from 'src/app/states/habit.state';
 import { getHabitColor } from 'src/app/utils/habit.colors';
 import { formatDateToString, getMonthlyRanges, getTwoMonthlyRangesForDate } from 'src/app/utils/helpers';
@@ -44,39 +47,46 @@ function createEmptyCell(key: string): CalendarCell {
 }
 
 function buildCellTitle(done: number, note: boolean, canEdit: boolean): string {
+  if (canEdit) {
+    const status = done > 0 ? `${done}x completed` : note ? 'Has note' : 'Not completed';
+    return `${status} · Click to toggle, hold or right-click for details`;
+  }
+
   if (done > 0 && note) return `${done}x completed · View note`;
   if (done > 0) return `${done}x completed`;
-  if (note) return 'View note';
-  return canEdit ? 'Log progress' : '';
+  return note ? 'View note' : '';
 }
 
 @Component({
   selector: 'app-calendar-progress',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IonIcon, IonModal, IonSpinner, DetailHabitProgressComponent],
+  imports: [IonIcon, IonModal, IonSpinner, LongPressDirective, DetailHabitProgressComponent],
   templateUrl: './calendar.progress.component.html',
   styleUrls: ['./calendar.progress.component.scss'],
 })
 export class CalendarProgressComponent {
 
   private readonly habitState = inject(HabitState);
+  private readonly progressAction = inject(HabitProgressActionService);
 
   readonly edit = input<boolean>(false);
   readonly habitId = input.required<number>();
 
   readonly weekDays: readonly string[] = CALENDAR.WEEKDAYS;
 
-  readonly currentDate = signal<Date>(new Date());
+  private readonly currentDate = signal<Date>(new Date());
   readonly isOpen = signal<boolean>(false);
   readonly selectedDay = signal<Date | null>(null);
 
   readonly habitColor = computed<string>(() => getHabitColor(this.habitId()));
 
-  readonly habitProgress = computed<HabitProgress[]>(() => {
+  private readonly habit = computed<HabitView | undefined>(() => {
     const id = this.habitId();
-    return this.habitState.habits().find(h => h.id === id)?.progress ?? EMPTY_PROGRESS;
+    return this.habitState.habits().find(h => h.id === id);
   });
+
+  readonly habitProgress = computed<HabitProgress[]>(() => this.habit()?.progress ?? EMPTY_PROGRESS);
 
   readonly currentMonthLabel = computed<string>(() => {
     const date = this.currentDate();
@@ -210,6 +220,26 @@ export class CalendarProgressComponent {
 
   retryCurrentMonth(): void {
     this.loadMonthProgress(this.habitId(), this.currentDate(), false);
+  }
+
+  onDayShortClick(cell: CalendarCell): void {
+    if (!cell.date || !cell.isInteractive) return;
+
+    if (this.edit()) {
+      const currentHabit = this.habit();
+      if (currentHabit) {
+        this.progressAction.toggle(currentHabit, cell.key);
+      }
+      return;
+    }
+
+    this.openDayDetail(cell);
+  }
+
+  onDayContextMenu(event: MouseEvent, cell: CalendarCell): void {
+    if (!cell.date || !cell.isInteractive) return;
+    event.preventDefault();
+    this.openDayDetail(cell);
   }
 
   openDayDetail(cell: CalendarCell): void {
