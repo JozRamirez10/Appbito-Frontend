@@ -119,7 +119,12 @@ export class HabitState {
 
     const request$ = id
       ? this.habitService.updateHabit(id, { name, days, ...request } as UpdateHabitRequest).pipe(
-          tap((updatedHabit) => this.updateHabit(updatedHabit.id, updatedHabit))
+          tap((updatedHabit) =>
+            this.updateHabit(updatedHabit.id, {
+              ...updatedHabit,
+              hour: updatedHabit.hour ?? undefined,
+            })
+          )
         )
       : this.habitService.createHabit({ name, days, ...request } as CreateHabitRequest).pipe(
           tap((newHabit) => {
