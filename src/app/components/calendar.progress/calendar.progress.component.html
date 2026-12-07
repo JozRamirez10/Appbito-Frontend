@@ -66,6 +66,10 @@
       @if (cell.date) {
         <button
           type="button"
+          appLongPress
+          (shortClick)="onDayShortClick(cell)"
+          (longPress)="openDayDetail(cell)"
+          (contextmenu)="onDayContextMenu($event, cell)"
           class="cal-day"
           [class.is-done]="cell.done > 0"
           [class.is-today]="cell.isToday"
@@ -73,7 +77,6 @@
           [class.is-interactive]="cell.isInteractive"
           [disabled]="!cell.isInteractive"
           [title]="cell.title"
-          (click)="openDayDetail(cell)"
         >
           <span class="cal-day-num">{{ cell.dayNumber }}</span>
 

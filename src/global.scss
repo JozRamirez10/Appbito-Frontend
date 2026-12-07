@@ -632,8 +632,10 @@ ion-modal.appbito-modal {
     color: var(--app-text-muted);
   }
 
+  .app-input,
   .app-textarea {
-    @apply w-full resize-none rounded-xl px-3 py-2.5 text-sm leading-relaxed transition;
+    --field-focus: var(--app-accent);
+    @apply w-full rounded-xl px-3 py-2.5 text-sm leading-relaxed transition;
     border: 1px solid var(--app-border-strong);
     background-color: var(--app-surface-header);
     color: var(--app-text-primary);
@@ -645,13 +647,31 @@ ion-modal.appbito-modal {
     &:focus {
       outline: none;
       border-color: var(--app-border-hover);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-note) 25%, transparent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--field-focus) 25%, transparent);
+    }
+
+    &.is-invalid {
+      border-color: color-mix(in srgb, var(--app-accent) 70%, transparent);
     }
 
     &:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
+  }
+
+  .app-input {
+    height: 2.75rem;
+  }
+
+  .app-textarea {
+    --field-focus: var(--app-note);
+    resize: none;
+  }
+
+  .app-field-error {
+    @apply mt-1 block text-xs font-medium;
+    color: var(--app-accent-soft);
   }
 
   /* Tarjetas / Paneles */

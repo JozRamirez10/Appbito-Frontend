@@ -1,257 +1,352 @@
-<ion-content>
-  <div class="safe-area-top safe-area-bottom">
-    <ion-card>
-      <ion-card-header>
-        <ion-row>
+@let id = habitId();
+@let isView = isViewMode();
+@let isEdit = isEditMode();
+@let selectedDays = selectedDaysSet();
 
-          <ion-col class="ion-align-self-end text-white">
-            <h4 class="ion-margin-start">{{view() == 'view' ? 'Detail habit' : view() == 'edit' ? 'Edit habit' : 'Create habit'}}</h4>
-          </ion-col>
+<ion-content class="appbito-content">
+  <div class="app-page" [style.--habit-color]="habitColor()">
+    <!-- Top Header -->
+    <header class="app-header-bar">
+      <div class="app-header-inner is-narrow is-centered">
+        <button
+          type="button"
+          class="btn-icon-round"
+          title="Go back"
+          aria-label="Go back"
+          [routerLink]="backRoute()"
+          routerDirection="back"
+        >
+          <ion-icon name="arrow-back-outline" class="text-lg"></ion-icon>
+        </button>
 
-          <ion-col size="auto" class="ion-align-self-end">
-            <ion-button color="danger" class="ion-margin-end" [routerLink]="[(view() == 'view' || view() == 'create' ? '/dailyHabits' : '/listHabits')]">
-                <ion-icon class="icon-white" slot="icon-only" name="close-sharp"></ion-icon>
-            </ion-button>
-          </ion-col>
-        </ion-row>
-      </ion-card-header>
-
-      <ion-card-content>
-        <div>
-          <ion-input
-            label="* Name"
-            label-placement="floating"
-            fill="outline"
-            type="text"
-            [(ngModel)]="habitForm.name"
-            name="name"
-            #name="ngModel"
-            class="px-4 py-2"
-            errorText="The name is required"
-            required
-            [disabled]="view() == 'view'"
-            >
-          </ion-input>
-
-          @if (errors()['name']) {
-            <ion-text class="ion-margin-start px-4" color="danger">
-              <small>{{ errors()['name'] }}</small>
-            </ion-text>
-          }
-
-          <ion-input
-            label="Description"
-            label-placement="floating"
-            fill="outline"
-            type="text"
-            [(ngModel)]="habitForm.description"
-            name="description"
-            class="px-4 my-2"
-            [disabled]="view() == 'view'"
-            >
-          </ion-input>
-
-          @if (view() == 'view' && !habitForm.hour) {}
-          @else {
-            <ion-row class="px-4 my-3">
-              <ion-col class="ion-align-self-center">
-                <ion-label position="">Hour</ion-label>
-              </ion-col>
-              @if (view() !== 'view') {
-                <ion-col class="ion-align-self-center">
-                  <ion-item lines="none">
-                    <ion-toggle
-                      slot="end"
-                      name="hourAllowed"
-                      [(ngModel)]="hourAllowed"
-                      (ionChange)="onHourAllowed($event)"
-                      [checked]="habitForm.hour ? true : false"
-                      >
-                    </ion-toggle>
-                  </ion-item>
-                </ion-col>
-              }
-              <ion-col class="ion-align-self-center ion-justify-self-center"
-                [class.display-none]="!hourAllowed ">
-
-                <ion-datetime-button
-                  datetime="habitTime"
-                  [disabled]="view() === 'view'"
-                  [class.disabled-normal]="view() === 'view'"
-                  >
-                </ion-datetime-button>
-
-                @if (errorHour) {
-                  <ion-text class="ion-margin-start px-4" color="danger">
-                    <small>Please select an hour</small>
-                  </ion-text>
-                } @else if(errors()['hour']) {
-                  <ion-text class="ion-margin-start px-4" color="danger">
-                    <small>{{ errors()['hour'] }}</small>
-                  </ion-text>
-                }
-
-                <ion-modal [keepContentsMounted]="true">
-                  <ng-template>
-                    <ion-datetime
-                      id="habitTime"
-                      presentation="time"
-                      display-format="HH:mm"
-                      [(ngModel)]="habitForm.hour"
-                      name="hour"
-                    ></ion-datetime>
-                  </ng-template>
-                </ion-modal>
-              </ion-col>
-            </ion-row>
-          }
-
-          <ion-card>
-            <ion-card-header>
-              <ion-card-title>* Days</ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              <ion-row>
-
-                <ion-col>
-
-                  <ion-item lines="none">
-                    <ion-checkbox
-                      id="allDays"
-                      slot="start"
-                      value=""
-                      [checked]="habitForm.days?.length === 7"
-                      (ionChange)="toggleAllDays()"
-                      [disabled]="view() == 'view'">
-                    </ion-checkbox>
-                    <ion-label>All Days</ion-label>
-                  </ion-item>
-
-                  <ion-item lines="none">
-                    <ion-checkbox
-                      slot="start"
-                      [value]="daysOfWeek.MONDAY"
-                      [checked]="habitForm.days?.includes(daysOfWeek.MONDAY)"
-                      (ionChange)="toggleDay(daysOfWeek.MONDAY)"
-                      [disabled]="view() == 'view'">
-                    </ion-checkbox>
-                    <ion-label>Monday</ion-label>
-                  </ion-item>
-
-                  <ion-item lines="none">
-                    <ion-checkbox
-                      slot="start"
-                      [value]="daysOfWeek.TUESDAY"
-                      [checked]="habitForm.days?.includes(daysOfWeek.TUESDAY)"
-                      (ionChange)="toggleDay(daysOfWeek.TUESDAY)"
-                      [disabled]="view() == 'view'">
-                    </ion-checkbox>
-                    <ion-label>Tuesday</ion-label>
-                  </ion-item>
-
-                  <ion-item lines="none">
-                    <ion-checkbox
-                      slot="start"
-                      [value]="daysOfWeek.WEDNESDAY"
-                      [checked]="habitForm.days?.includes(daysOfWeek.WEDNESDAY)"
-                      (ionChange)="toggleDay(daysOfWeek.WEDNESDAY)"
-                      [disabled]="view() == 'view'">
-                    </ion-checkbox>
-                    <ion-label>Wednesday</ion-label>
-                  </ion-item>
-
-                </ion-col>
-
-                <ion-col>
-
-                  <ion-item lines="none">
-                    <ion-checkbox
-                      slot="start"
-                      [value]="daysOfWeek.THURSDAY"
-                      [checked]="habitForm.days?.includes(daysOfWeek.THURSDAY)"
-                      (ionChange)="toggleDay(daysOfWeek.THURSDAY)"
-                      [disabled]="view() == 'view'">
-                    </ion-checkbox>
-                    <ion-label>Thursday</ion-label>
-                  </ion-item>
-
-                  <ion-item lines="none">
-                    <ion-checkbox
-                      slot="start"
-                      [value]="daysOfWeek.FRIDAY"
-                      [checked]="habitForm.days?.includes(daysOfWeek.FRIDAY)"
-                      (ionChange)="toggleDay(daysOfWeek.FRIDAY)"
-                      [disabled]="view() == 'view'">
-                    </ion-checkbox>
-                    <ion-label>Friday</ion-label>
-                  </ion-item>
-
-                  <ion-item lines="none">
-                    <ion-checkbox
-                      slot="start"
-                      [value]="daysOfWeek.SATURDAY"
-                      [checked]="habitForm.days?.includes(daysOfWeek.SATURDAY)"
-                      (ionChange)="toggleDay(daysOfWeek.SATURDAY)"
-                      [disabled]="view() == 'view'">
-                    </ion-checkbox>
-                    <ion-label>Saturday</ion-label>
-                  </ion-item>
-
-                  <ion-item lines="none">
-                    <ion-checkbox
-                      slot="start"
-                      [value]="daysOfWeek.SUNDAY"
-                      [checked]="habitForm.days?.includes(daysOfWeek.SUNDAY)"
-                      (ionChange)="toggleDay(daysOfWeek.SUNDAY)"
-                      [disabled]="view() == 'view'">
-                    </ion-checkbox>
-                    <ion-label>Sunday</ion-label>
-                  </ion-item>
-
-                </ion-col>
-              </ion-row>
-            </ion-card-content>
-          </ion-card>
-
-          @if (errors()['days']) {
-            <ion-text class="ion-margin-start px-4" color="danger">
-              <small>{{ errors()['days'] }}</small>
-            </ion-text>
-          }
-
-          @if ((habitForm.id || 0) > 0) {
-            <ion-accordion-group value="expand">
-              <ion-accordion [value]="view() == 'view' ? 'expand' : '' " style="background-color: transparent;">
-                <ion-item slot="header" lines="none" color="secondary" class="round mx-1">
-                  <ion-label>Progress</ion-label>
-                </ion-item>
-                <div slot="content" class="mx-1 mt-2" style="background-color: transparent;">
-
-                  <app-calendar-progress
-                    [habitId]="habitForm.id || 0"
-                    [edit]="view() == 'view' ? false : true">
-                  </app-calendar-progress>
-
-                </div>
-              </ion-accordion>
-            </ion-accordion-group>
-          }
-
-          @if(view() != 'view'){
-            <ion-button
-              expand="block"
-              color="warning"
-              class="mx-1 mt-4 mb-2"
-              [disabled]="!habitForm.name || habitForm.days?.length === 0"
-              (click)="onSubmit()"
-              >
-              Save
-            </ion-button>
-          }
-
+        <div class="app-header-center">
+          <h1 class="app-title">{{ pageTitle() }}</h1>
+          <p class="app-subtitle">{{ pageSubtitle() }}</p>
         </div>
-      </ion-card-content>
 
-    </ion-card>
+        <nav class="app-nav">
+          @if (isView && id > 0) {
+            <button
+              type="button"
+              class="btn-secondary"
+              title="Edit habit"
+              aria-label="Edit habit"
+              [routerLink]="['/habit', id, 'edit']"
+            >
+              <ion-icon name="create-outline" class="text-lg"></ion-icon>
+              <span class="btn-label">Edit</span>
+            </button>
+          }
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="app-container is-narrow form-stack">
+      @if (isView) {
+        <!-- QUICK VIEW MODE -->
+        @if (currentHabit(); as item) {
+          <section class="app-card summary-card">
+            <div class="summary-top">
+              <div class="summary-heading">
+                <span class="habit-color-bar summary-bar"></span>
+                <h2 class="summary-title">{{ item.name }}</h2>
+              </div>
+
+              @if (item.streak && item.streak > 0) {
+                <span class="badge-streak summary-streak" title="Current streak">
+                  <ion-icon name="flame"></ion-icon>
+                  <span>{{ item.streak }} {{ item.streak === 1 ? 'day' : 'days' }}</span>
+                </span>
+              }
+            </div>
+
+            @if (item.description?.trim(); as desc) {
+              <p class="summary-desc">{{ desc }}</p>
+            }
+
+            <div class="summary-schedule">
+              <div class="summary-schedule-head">
+                <span class="app-field-label">
+                  <ion-icon name="repeat-outline"></ion-icon>
+                  <span>Schedule</span>
+                </span>
+
+                @let freqLabel = frequencyLabel();
+                @if (freqLabel || item.hour) {
+                  <div class="summary-chips">
+                    @if (freqLabel) {
+                      <span class="summary-chip">{{ freqLabel }}</span>
+                    }
+
+                    @if (item.hour) {
+                      <span class="summary-chip is-time">
+                        <ion-icon name="time-outline"></ion-icon>
+                        <span>{{ item.hour }}</span>
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="days-grid is-readonly">
+                @for (day of dayOptions; track day.value) {
+                  <span
+                    class="day-pill"
+                    [class.is-selected]="selectedDays.has(day.value)"
+                    [attr.aria-label]="day.label"
+                  >
+                    {{ day.short }}
+                  </span>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section class="app-card">
+            <div class="app-card-header">
+              <div class="app-card-heading">
+                <ion-icon name="calendar-outline" class="app-card-icon"></ion-icon>
+                <h2 class="app-card-title">Monthly Progress</h2>
+              </div>
+            </div>
+
+            <app-calendar-progress [habitId]="id" [edit]="false" />
+          </section>
+        }
+      } @else {
+        <!-- CREATE / EDIT FORM MODE -->
+        <section class="app-card">
+          <div class="app-card-header">
+            <div class="app-card-heading">
+              <ion-icon
+                [name]="isEdit ? 'create-outline' : 'sparkles-outline'"
+                class="app-card-icon"
+              ></ion-icon>
+              <h2 class="app-card-title">Habit Details</h2>
+            </div>
+
+            <span class="required-hint">* Required</span>
+          </div>
+
+          @let formErrors = errors();
+          @let nameErr = nameError();
+          @let descErr = formErrors['description'];
+          @let daysErr = formErrors['days'];
+          @let isHourEnabled = hourAllowed();
+          @let hourErr = hourError();
+          @let allDays = isAllDays();
+          @let weekdays = isWeekdays();
+          @let weekends = isWeekends();
+
+          <form class="habit-form" (submit)="onSubmit($event)" novalidate>
+            <!-- Name -->
+            <div class="form-field">
+              <label for="habit-name" class="app-field-label">
+                <span>Name</span>
+                <span class="req-mark">*</span>
+              </label>
+
+              <input
+                id="habit-name"
+                type="text"
+                class="app-input"
+                [class.is-invalid]="nameErr"
+                placeholder="e.g. Morning workout, Read 20 pages"
+                [value]="name()"
+                (input)="onNameInput($event)"
+                (blur)="onNameBlur()"
+                autocomplete="off"
+                required
+              />
+
+              @if (nameErr) {
+                <span class="app-field-error" role="alert">{{ nameErr }}</span>
+              }
+            </div>
+
+            <!-- Description -->
+            <div class="form-field">
+              <label for="habit-desc" class="app-field-label">
+                <span>Description</span>
+                <span class="field-optional">Optional</span>
+              </label>
+
+              <textarea
+                id="habit-desc"
+                rows="3"
+                class="app-textarea"
+                [class.is-invalid]="descErr"
+                placeholder="Add context, goals, or notes about this habit..."
+                [value]="description()"
+                (input)="onDescriptionInput($event)"
+              ></textarea>
+
+              @if (descErr) {
+                <span class="app-field-error" role="alert">{{ descErr }}</span>
+              }
+            </div>
+
+            <!-- Days of the week -->
+            <div class="form-field">
+              <div class="field-header-row">
+                <span class="app-field-label">
+                  <ion-icon name="repeat-outline"></ion-icon>
+                  <span>Days</span>
+                  <span class="req-mark">*</span>
+                </span>
+
+                <div class="preset-group" role="group" aria-label="Quick day presets">
+                  <button
+                    type="button"
+                    class="preset-chip"
+                    [class.is-active]="allDays"
+                    [attr.aria-pressed]="allDays"
+                    (click)="applyDayPreset('all')"
+                  >
+                    Every day
+                  </button>
+                  <button
+                    type="button"
+                    class="preset-chip"
+                    [class.is-active]="weekdays"
+                    [attr.aria-pressed]="weekdays"
+                    (click)="applyDayPreset('weekdays')"
+                  >
+                    Weekdays
+                  </button>
+                  <button
+                    type="button"
+                    class="preset-chip"
+                    [class.is-active]="weekends"
+                    [attr.aria-pressed]="weekends"
+                    (click)="applyDayPreset('weekends')"
+                  >
+                    Weekends
+                  </button>
+                </div>
+              </div>
+
+              <div class="days-grid" role="group" aria-label="Days of the week">
+                @for (day of dayOptions; track day.value) {
+                  @let active = selectedDays.has(day.value);
+                  <button
+                    type="button"
+                    class="day-pill"
+                    [class.is-selected]="active"
+                    [attr.aria-pressed]="active"
+                    [title]="day.label"
+                    (click)="toggleDay(day.value)"
+                  >
+                    {{ day.short }}
+                  </button>
+                }
+              </div>
+
+              @if (daysErr) {
+                <span class="app-field-error" role="alert">{{ daysErr }}</span>
+              }
+            </div>
+
+            <!-- Optional Scheduled Hour -->
+            <div class="time-panel">
+              <div class="time-panel-row">
+                <div class="time-panel-info">
+                  <span class="time-icon-box">
+                    <ion-icon name="time-outline"></ion-icon>
+                  </span>
+                  <div>
+                    <p class="time-panel-title">Scheduled time</p>
+                    <p class="time-panel-subtitle">Optional target hour for this habit</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  class="app-switch"
+                  [class.is-on]="isHourEnabled"
+                  [attr.aria-checked]="isHourEnabled"
+                  aria-label="Enable scheduled time"
+                  (click)="toggleHourAllowed()"
+                >
+                  <span class="app-switch-thumb"></span>
+                </button>
+              </div>
+
+              @if (isHourEnabled) {
+                <div class="time-input-row">
+                  <label for="habit-hour" class="time-input-label">Target hour</label>
+                  <input
+                    id="habit-hour"
+                    type="time"
+                    class="app-input time-input"
+                    [class.is-invalid]="hourErr"
+                    [value]="hour()"
+                    (input)="onHourInput($event)"
+                  />
+                </div>
+
+                @if (hourErr) {
+                  <span class="app-field-error" role="alert">{{ hourErr }}</span>
+                }
+              }
+            </div>
+
+            <!-- Actions -->
+            <div class="form-actions">
+              <button
+                type="button"
+                class="btn-secondary action-cancel"
+                [routerLink]="backRoute()"
+                routerDirection="back"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                class="btn-primary action-submit"
+                [disabled]="!canSubmit()"
+              >
+                <ion-icon name="checkmark-outline" class="text-lg"></ion-icon>
+                <span>{{ isEdit ? 'Save changes' : 'Create habit' }}</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Collapsible Editable Progress Calendar (Edit Mode Only) -->
+        @if (isEdit && id > 0) {
+          @let progressOpen = showEditProgress();
+          <section class="app-card progress-card">
+            <button
+              type="button"
+              class="progress-trigger"
+              [attr.aria-expanded]="progressOpen"
+              (click)="toggleEditProgress()"
+            >
+              <div class="progress-trigger-left">
+                <ion-icon name="calendar-outline" class="app-card-icon"></ion-icon>
+                <div>
+                  <h2 class="app-card-title">Monthly Progress</h2>
+                  <p class="progress-trigger-sub">Tap to mark done · Hold or right-click for details</p>
+                </div>
+              </div>
+
+              <span class="btn-ghost-icon trigger-chevron" [class.is-open]="progressOpen">
+                <ion-icon name="chevron-down-outline"></ion-icon>
+              </span>
+            </button>
+
+            @if (progressOpen) {
+              <div class="progress-body">
+                <app-calendar-progress [habitId]="id" [edit]="true" />
+              </div>
+            }
+          </section>
+        }
+      }
+    </main>
   </div>
 </ion-content>
