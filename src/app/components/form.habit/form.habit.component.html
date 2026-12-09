@@ -1,6 +1,7 @@
 @let id = habitId();
 @let isView = isViewMode();
 @let isEdit = isEditMode();
+@let submitting = isSubmitting();
 @let selectedDays = selectedDaysSet();
 
 <ion-content class="appbito-content">
@@ -15,6 +16,7 @@
           aria-label="Go back"
           [routerLink]="backRoute()"
           routerDirection="back"
+          [disabled]="submitting"
         >
           <ion-icon name="arrow-back-outline" class="text-lg"></ion-icon>
         </button>
@@ -24,14 +26,14 @@
           <p class="app-subtitle">{{ pageSubtitle() }}</p>
         </div>
 
-        <nav class="app-nav">
+        <nav class="app-nav" [attr.aria-hidden]="!(isView && id > 0) || null">
           @if (isView && id > 0) {
             <button
               type="button"
               class="btn-secondary"
               title="Edit habit"
               aria-label="Edit habit"
-              [routerLink]="['/habit', id, 'edit']"
+              [routerLink]="editRoute()"
             >
               <ion-icon name="create-outline" class="text-lg"></ion-icon>
               <span class="btn-label">Edit</span>
@@ -126,104 +128,96 @@
               <h2 class="app-card-title">Habit Details</h2>
             </div>
 
-            <span class="required-hint">* Required</span>
+            <span class="app-required-hint">* Required</span>
           </div>
 
-          @let formErrors = errors();
-          @let nameErr = nameError();
-          @let descErr = formErrors['description'];
-          @let daysErr = formErrors['days'];
+          @let values = form();
+          @let fieldErr = fieldErrors();
           @let isHourEnabled = hourAllowed();
-          @let hourErr = hourError();
-          @let allDays = isAllDays();
-          @let weekdays = isWeekdays();
-          @let weekends = isWeekends();
+          @let currentPreset = activePreset();
 
-          <form class="habit-form" (submit)="onSubmit($event)" novalidate>
+          <form class="app-form" (submit)="onSubmit($event)" novalidate>
+            @if (generalError(); as generalErr) {
+              <div class="app-form-alert" role="alert">
+                <ion-icon name="alert-circle-outline"></ion-icon>
+                <span>{{ generalErr }}</span>
+              </div>
+            }
+
             <!-- Name -->
-            <div class="form-field">
+            <div class="app-form-field">
               <label for="habit-name" class="app-field-label">
                 <span>Name</span>
-                <span class="req-mark">*</span>
+                <span class="app-req-mark" aria-hidden="true">*</span>
               </label>
 
               <input
                 id="habit-name"
                 type="text"
                 class="app-input"
-                [class.is-invalid]="nameErr"
+                [class.is-invalid]="fieldErr.name"
+                [attr.aria-invalid]="fieldErr.name ? 'true' : null"
                 placeholder="e.g. Morning workout, Read 20 pages"
-                [value]="name()"
-                (input)="onNameInput($event)"
-                (blur)="onNameBlur()"
+                [value]="values.name"
+                [disabled]="submitting"
+                (input)="onTextInput(fields.name, $event)"
+                (blur)="markTouched(fields.name)"
                 autocomplete="off"
                 required
               />
 
-              @if (nameErr) {
-                <span class="app-field-error" role="alert">{{ nameErr }}</span>
+              @if (fieldErr.name) {
+                <span class="app-field-error" role="alert">{{ fieldErr.name }}</span>
               }
             </div>
 
             <!-- Description -->
-            <div class="form-field">
+            <div class="app-form-field">
               <label for="habit-desc" class="app-field-label">
                 <span>Description</span>
-                <span class="field-optional">Optional</span>
+                <span class="app-field-optional">Optional</span>
               </label>
 
               <textarea
                 id="habit-desc"
                 rows="3"
                 class="app-textarea"
-                [class.is-invalid]="descErr"
+                [class.is-invalid]="fieldErr.description"
+                [attr.aria-invalid]="fieldErr.description ? 'true' : null"
                 placeholder="Add context, goals, or notes about this habit..."
-                [value]="description()"
-                (input)="onDescriptionInput($event)"
+                [value]="values.description"
+                [disabled]="submitting"
+                (input)="onTextInput(fields.description, $event)"
               ></textarea>
 
-              @if (descErr) {
-                <span class="app-field-error" role="alert">{{ descErr }}</span>
+              @if (fieldErr.description) {
+                <span class="app-field-error" role="alert">{{ fieldErr.description }}</span>
               }
             </div>
 
             <!-- Days of the week -->
-            <div class="form-field">
+            <div class="app-form-field">
               <div class="field-header-row">
                 <span class="app-field-label">
                   <ion-icon name="repeat-outline"></ion-icon>
                   <span>Days</span>
-                  <span class="req-mark">*</span>
+                  <span class="app-req-mark" aria-hidden="true">*</span>
                 </span>
 
                 <div class="preset-group" role="group" aria-label="Quick day presets">
-                  <button
-                    type="button"
-                    class="preset-chip"
-                    [class.is-active]="allDays"
-                    [attr.aria-pressed]="allDays"
-                    (click)="applyDayPreset('all')"
-                  >
-                    Every day
-                  </button>
-                  <button
-                    type="button"
-                    class="preset-chip"
-                    [class.is-active]="weekdays"
-                    [attr.aria-pressed]="weekdays"
-                    (click)="applyDayPreset('weekdays')"
-                  >
-                    Weekdays
-                  </button>
-                  <button
-                    type="button"
-                    class="preset-chip"
-                    [class.is-active]="weekends"
-                    [attr.aria-pressed]="weekends"
-                    (click)="applyDayPreset('weekends')"
-                  >
-                    Weekends
-                  </button>
+                  @for (preset of dayPresets; track preset.value) {
+                    @let isActive = currentPreset?.value === preset.value;
+                    <button
+                      type="button"
+                      class="preset-chip"
+                      [class.is-active]="isActive"
+                      [attr.aria-pressed]="isActive"
+                      [disabled]="submitting"
+                      (click)="applyDayPreset(preset)"
+                    >
+                      {{ preset.label }}
+                    </button>
+                  }
                 </div>
               </div>
 
@@ -236,6 +230,7 @@
                     [class.is-selected]="active"
                     [attr.aria-pressed]="active"
                     [title]="day.label"
+                    [disabled]="submitting"
                     (click)="toggleDay(day.value)"
                   >
                     {{ day.short }}
@@ -243,8 +238,8 @@
                 }
               </div>
 
-              @if (daysErr) {
-                <span class="app-field-error" role="alert">{{ daysErr }}</span>
+              @if (fieldErr.days) {
+                <span class="app-field-error" role="alert">{{ fieldErr.days }}</span>
               }
             </div>
 
@@ -268,6 +263,7 @@
                   [class.is-on]="isHourEnabled"
                   [attr.aria-checked]="isHourEnabled"
                   aria-label="Enable scheduled time"
+                  [disabled]="submitting"
                   (click)="toggleHourAllowed()"
                 >
                   <span class="app-switch-thumb"></span>
@@ -281,32 +277,35 @@
                     id="habit-hour"
                     type="time"
                     class="app-input time-input"
-                    [class.is-invalid]="hourErr"
-                    [value]="hour()"
-                    (input)="onHourInput($event)"
+                    [class.is-invalid]="fieldErr.hour"
+                    [attr.aria-invalid]="fieldErr.hour ? 'true' : null"
+                    [value]="values.hour"
+                    [disabled]="submitting"
+                    (input)="onTextInput(fields.hour, $event)"
                   />
                 </div>
 
-                @if (hourErr) {
-                  <span class="app-field-error" role="alert">{{ hourErr }}</span>
+                @if (fieldErr.hour) {
+                  <span class="app-field-error" role="alert">{{ fieldErr.hour }}</span>
                 }
               }
             </div>
 
             <!-- Actions -->
-            <div class="form-actions">
+            <div class="app-form-actions">
               <button
                 type="button"
-                class="btn-secondary action-cancel"
+                class="btn-secondary"
                 [routerLink]="backRoute()"
                 routerDirection="back"
+                [disabled]="submitting"
               >
                 Cancel
               </button>
 
               <button
                 type="submit"
-                class="btn-primary action-submit"
+                class="btn-primary"
                 [disabled]="!canSubmit()"
               >
                 <ion-icon name="checkmark-outline" class="text-lg"></ion-icon>
