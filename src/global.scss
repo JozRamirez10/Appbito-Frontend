@@ -468,10 +468,6 @@ ion-modal.appbito-modal {
   .app-header-inner {
     @apply mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-8;
 
-    &.is-narrow {
-      @apply max-w-4xl;
-    }
-
     &.is-centered {
       display: grid;
       grid-template-columns: minmax(40px, 1fr) minmax(0, auto) minmax(40px, 1fr);
@@ -490,9 +486,16 @@ ion-modal.appbito-modal {
 
   .app-container {
     @apply mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8;
+  }
 
+  .app-header-inner,
+  .app-container {
     &.is-narrow {
       @apply max-w-4xl;
+    }
+
+    &.is-compact {
+      @apply max-w-2xl;
     }
   }
 
@@ -544,6 +547,7 @@ ion-modal.appbito-modal {
   .btn-icon-round,
   .btn-danger-subtle,
   .btn-ghost-icon,
+  .app-input-action,
   .chart-ctrl-btn {
     &:disabled {
       opacity: 0.38;
@@ -572,7 +576,8 @@ ion-modal.appbito-modal {
     @apply flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95;
   }
 
-  .btn-ghost-icon {
+  .btn-ghost-icon,
+  .app-input-action {
     @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition active:scale-95;
     color: var(--app-text-muted);
 
@@ -580,7 +585,9 @@ ion-modal.appbito-modal {
       background-color: var(--app-surface-hover);
       color: var(--app-text-bright);
     }
+  }
 
+  .btn-ghost-icon {
     &.is-active,
     &.is-danger:hover:not(:disabled) {
       background-color: color-mix(in srgb, var(--app-accent) 16%, transparent);
@@ -627,9 +634,56 @@ ion-modal.appbito-modal {
   }
 
   /* Campos de formulario */
+  .app-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .app-form-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+
+    @media (min-width: 640px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+  }
+
+  .app-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 0;
+
+    .app-field-error {
+      margin-top: 0;
+    }
+  }
+
   .app-field-label {
     @apply flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider;
     color: var(--app-text-muted);
+  }
+
+  .app-req-mark {
+    color: var(--app-accent);
+  }
+
+  .app-required-hint {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--app-text-dim);
+  }
+
+  .app-field-optional {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: normal;
+    color: var(--app-text-dim);
   }
 
   .app-input,
@@ -651,6 +705,7 @@ ion-modal.appbito-modal {
     }
 
     &.is-invalid {
+      --field-focus: var(--app-accent);
       border-color: color-mix(in srgb, var(--app-accent) 70%, transparent);
     }
 
@@ -662,6 +717,27 @@ ion-modal.appbito-modal {
 
   .app-input {
     height: 2.75rem;
+
+    &[type="date"],
+    &[type="time"] {
+      color-scheme: dark;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .app-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    .app-input {
+      padding-right: 2.75rem;
+    }
+  }
+
+  .app-input-action {
+    position: absolute;
+    right: 0.375rem;
   }
 
   .app-textarea {
@@ -672,6 +748,39 @@ ion-modal.appbito-modal {
   .app-field-error {
     @apply mt-1 block text-xs font-medium;
     color: var(--app-accent-soft);
+  }
+
+  .app-form-alert {
+    @apply flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium;
+    border: 1px solid color-mix(in srgb, var(--app-accent) 40%, transparent);
+    background-color: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface-header));
+    color: var(--app-accent-tint);
+
+    ion-icon {
+      font-size: 1rem;
+      color: var(--app-accent-soft);
+      flex-shrink: 0;
+    }
+  }
+
+  .app-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.625rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--app-border-header);
+
+    > button {
+      flex: 1 1 0%;
+    }
+
+    @media (min-width: 640px) {
+      > button {
+        flex: 0 0 auto;
+        min-width: 8.5rem;
+      }
+    }
   }
 
   /* Tarjetas / Paneles */
