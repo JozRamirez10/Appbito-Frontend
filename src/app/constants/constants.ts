@@ -81,13 +81,36 @@ export const MODAL_MESSAGES = {
     ERROR_SERVER: 'An unexpected error occurred on our servers. Please try again.'
 } as const;
 
+export const FORMS = {
+    AUTH: 'authForm'
+} as const;
+
+export const FORM_VALIDATION = {
+    MIN_PASSWORD_LENGTH: 6,
+    EMAIL_REGEX: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+} as const;
+
 export const FORM_LOGIN_MESSAGES = {
     REQUIRED_FIELDS: 'Email and password required',
     INVALID_CREDENTIALS: 'Invalid email or password'
 } as const;
 
-export const FORMS = {
-    AUTH: 'authForm'
+export const FORM_USER_MESSAGES = {
+    NAME_REQUIRED: 'The name is required',
+    LASTNAME_REQUIRED: 'The lastname is required',
+    BIRTHDATE_REQUIRED: 'Birth date is required',
+    BIRTHDATE_FUTURE: 'Birth date cannot be in the future',
+    EMAIL_REQUIRED: 'Email is required',
+    EMAIL_INVALID: 'Enter a valid email address',
+    PASSWORD_REQUIRED: 'Password is required',
+    PASSWORD_MIN_LENGTH: `Password must be at least ${FORM_VALIDATION.MIN_PASSWORD_LENGTH} characters`,
+    CONFIRM_PASSWORD_REQUIRED: 'Please confirm your password',
+    PASSWORDS_MISMATCH: "Passwords don't match",
+} as const;
+
+export const FORM_HABIT_MESSAGES = {
+    NAME_REQUIRED: 'The name is required',
+    HOUR_REQUIRED: 'Please select an hour',
 } as const;
 
 export const MODAL_CONTROLLER = {
@@ -132,6 +155,7 @@ const ZERO_STRING = '0';
 const STATUS_ZERO = ZERO;
 export const ERRORS = {
     STATUS_ZERO,
+    ERROR_KEY: 'error',
     ERROR_STATUS_INTERCEPTOR: [STATUS_ZERO,
         HttpStatusCode.Unauthorized,
         HttpStatusCode.InternalServerError
@@ -139,7 +163,6 @@ export const ERRORS = {
     NO_FILE_SELECTED_ERROR: 'No file selected.',
     INVALID_FILE_ERROR: 'Invalid file type. Only PNG and JPG are allowed.',
     FILE_TOO_LARGE_ERROR: 'File is too large. Maximum size is 2MB.'
-
 } as const;
 
 export const HABIT_FREQUENCIES = {
