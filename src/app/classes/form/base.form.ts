@@ -6,6 +6,17 @@ function isErrorMap(value: unknown): value is Record<string, string> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function extractErrorMessage(body: unknown): string | null {
+  if (typeof body === 'string') return body.trim() || null;
+
+  if (isErrorMap(body)) {
+    const value: unknown = body[ERRORS.ERROR_KEY];
+    return typeof value === 'string' ? value.trim() || null : null;
+  }
+
+  return null;
+}
+
 @Directive()
 export abstract class BaseForm {
 
@@ -19,13 +30,24 @@ export abstract class BaseForm {
     if (err.status !== HttpStatusCode.BadRequest || !err.error) return;
 
     if (typeof err.error === 'string') {
-      const message = err.error.trim();
-      if (message) this.errors.set({ [ERRORS.ERROR_KEY]: message });
+      this.setGeneralError(err.error);
       return;
     }
 
     if (isErrorMap(err.error)) {
       this.errors.set(err.error);
+    }
+  }
+
+  protected handleGeneralError(err: HttpErrorResponse, fallback?: string): void {
+    const message = extractErrorMessage(err.error) ?? fallback;
+    if (message) this.setGeneralError(message);
+  }
+
+  protected setGeneralError(message: string): void {
+    const trimmed = message.trim();
+    if (trimmed) {
+      this.errors.set({ [ERRORS.ERROR_KEY]: trimmed });
     }
   }
 

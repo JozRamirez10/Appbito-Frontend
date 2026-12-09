@@ -1,7 +1,6 @@
-import { DestroyRef, Directive, inject, ViewChild } from '@angular/core';
-import { NgForm } from '@angular/forms';
+import { DestroyRef, Directive, inject } from '@angular/core';
 import { RefresherCustomEvent, ViewWillEnter } from '@ionic/angular/standalone';
-import { APP, FORMS } from '../../constants/constants';
+import { APP } from '../../constants/constants';
 import { ModalService } from '../../services/modal.service';
 import { BaseForm } from './base.form';
 
@@ -10,8 +9,6 @@ export abstract class AuthForm extends BaseForm implements ViewWillEnter {
 
   protected readonly modalService = inject(ModalService);
   private readonly destroyRef = inject(DestroyRef);
-
-  @ViewChild(FORMS.AUTH) protected authForm?: NgForm;
 
   private refreshTimerId: ReturnType<typeof setTimeout> | null = null;
 
@@ -40,7 +37,6 @@ export abstract class AuthForm extends BaseForm implements ViewWillEnter {
 
   protected resetForm(): void {
     this.clearErrors();
-    this.authForm?.resetForm();
   }
 
   private clearRefreshTimer(): void {

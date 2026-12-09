@@ -25,31 +25,3 @@
     color: var(--app-success);
   }
 }
-
-.auth-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  margin-top: 1.25rem;
-  font-size: 13px;
-  color: var(--app-text-muted);
-}
-
-.auth-link {
-  border-radius: 0.25rem;
-  font-weight: 600;
-  color: var(--app-accent-soft);
-  text-decoration: none;
-  transition: color 150ms ease;
-
-  &:hover {
-    color: var(--app-accent-tint);
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--app-accent) 65%, transparent);
-    outline-offset: 2px;
-  }
-}

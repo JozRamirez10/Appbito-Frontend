@@ -81,10 +81,6 @@ export const MODAL_MESSAGES = {
     ERROR_SERVER: 'An unexpected error occurred on our servers. Please try again.'
 } as const;
 
-export const FORMS = {
-    AUTH: 'authForm'
-} as const;
-
 export const FORM_VALIDATION = {
     MIN_PASSWORD_LENGTH: 6,
     EMAIL_REGEX: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
