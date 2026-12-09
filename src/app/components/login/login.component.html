@@ -1,82 +1,133 @@
-<ion-content>
-  <div class="safe-area-top safe-area-bottom">
+@let values = form();
+@let fieldErr = fieldErrors();
+@let submitting = isSubmitting();
+@let passVisible = showPassword();
 
-    <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
-      <ion-refresher-content></ion-refresher-content>
-    </ion-refresher>
+<ion-content class="appbito-content">
+  <ion-refresher slot="fixed" [disabled]="submitting" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
 
-    <h1 class="ion-text-center my-5">Appbito</h1>
+  <div class="app-page auth-page">
+    <main class="auth-shell">
+      <!-- Brand Header -->
+      <header class="auth-brand">
+        <div class="app-brand">
+          <h1 class="app-title">Appbito</h1>
+          <span class="app-accent-dot" aria-hidden="true"></span>
+        </div>
+        <p class="auth-tagline">Build consistent daily routines</p>
+      </header>
 
-    <ion-card class="w-75 text-white">
-      <ion-card-header class="ion-text-center text-white">
-        <h4>Login</h4>
-      </ion-card-header>
+      <!-- Login Card -->
+      <section class="app-card">
+        <div class="app-card-header">
+          <div class="app-card-heading">
+            <ion-icon name="log-in-outline" class="app-card-icon"></ion-icon>
+            <h2 class="app-card-title">Welcome back</h2>
+          </div>
+        </div>
 
-      <ion-card-content class="ion-padding-horizontal">
-        <form #authForm="ngForm" (ngSubmit)="onSubmit()">
-
-          @if (message || errors()['error']) {
-            <ion-card class="mb-3" style="background-color: var(--ion-color-danger-shade);">
-              <ion-card-content class="ion-text-center" style="color:white;">
-                {{message || errors()['error']}}
-              </ion-card-content>
-            </ion-card>
+        <form class="app-form" (submit)="onSubmit($event)" novalidate>
+          @if (generalError(); as generalErr) {
+            <div class="app-form-alert" role="alert">
+              <ion-icon name="alert-circle-outline"></ion-icon>
+              <span>{{ generalErr }}</span>
+            </div>
           }
 
-          <ion-input
-            label="Email"
-            label-placement="floating"
-            fill="outline"
-            type="email"
-            [(ngModel)]="credentials.email"
-            name="email"
-            required
-            errorText="Email is required"
-            class="w-95 mb-3" >
-          </ion-input>
+                    <!-- Email -->
+          <div class="app-form-field">
+            <label for="login-email" class="app-field-label">
+              <ion-icon name="mail-outline"></ion-icon>
+              <span>Email</span>
+            </label>
 
-          @if (errors()['email']) {
-            <ion-text class="ion-margin-start px-4" color="danger">
-              <small>{{ errors()['email'] }}</small>
-            </ion-text>
-          }
+            <input
+              id="login-email"
+              type="email"
+              inputmode="email"
+              class="app-input"
+              [class.is-invalid]="fieldErr.email"
+              [attr.aria-invalid]="fieldErr.email ? 'true' : null"
+              [attr.aria-describedby]="fieldErr.email ? 'login-email-error' : null"
+              placeholder="you@example.com"
+              autocomplete="email"
+              autocapitalize="off"
+              spellcheck="false"
+              [value]="values.email"
+              [disabled]="submitting"
+              (input)="onInput(fields.email, $event)"
+              (blur)="markTouched(fields.email)"
+              required
+            />
 
-          <ion-input
-            label="Password"
-            label-placement="floating"
-            fill="outline"
-            type="password"
-            [(ngModel)]="credentials.password"
-            name="password"
-            required
-            errorText="Password is required"
-            class="w-95 mb-3" >
-          </ion-input>
-
-          @if (errors()['password']) {
-            <ion-text class="ion-margin-start px-4" color="danger">
-              <small>{{ errors()['password'] }}</small>
-            </ion-text>
-          }
-
-          <ion-button expand="block" type="submit" class="ion-margin-horizontal mb-3">
-            Login
-          </ion-button>
-
-
-          <div class="ion-margin-vertical">
-            <a [routerLink]="['/signIn']">
-              <h4 class="ion-text-center">
-                Sign in
-              </h4>
-            </a>
+            @if (fieldErr.email) {
+              <span id="login-email-error" class="app-field-error" role="alert">{{ fieldErr.email }}</span>
+            }
           </div>
 
+          <!-- Password -->
+          <div class="app-form-field">
+            <label for="login-password" class="app-field-label">
+              <ion-icon name="lock-closed-outline"></ion-icon>
+              <span>Password</span>
+            </label>
+
+            <div class="app-input-wrap">
+              <input
+                id="login-password"
+                [type]="passVisible ? 'text' : 'password'"
+                class="app-input"
+                [class.is-invalid]="fieldErr.password"
+                [attr.aria-invalid]="fieldErr.password ? 'true' : null"
+                [attr.aria-describedby]="fieldErr.password ? 'login-password-error' : null"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                [value]="values.password"
+                [disabled]="submitting"
+                (input)="onInput(fields.password, $event)"
+                (blur)="markTouched(fields.password)"
+                required
+              />
+
+              <button
+                type="button"
+                class="app-input-action"
+                [title]="passVisible ? 'Hide password' : 'Show password'"
+                [attr.aria-label]="passVisible ? 'Hide password' : 'Show password'"
+                [attr.aria-pressed]="passVisible"
+                [disabled]="submitting"
+                (click)="togglePasswordVisibility()"
+              >
+                <ion-icon [name]="passVisible ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+              </button>
+            </div>
+
+            @if (fieldErr.password) {
+              <span id="login-password-error" class="app-field-error" role="alert">{{ fieldErr.password }}</span>
+            }
+          </div>
+
+
+          <!-- Submit -->
+          <button
+            type="submit"
+            class="btn-primary auth-submit"
+            [disabled]="!canSubmit()"
+          >
+            <span>Sign in</span>
+            <ion-icon name="arrow-forward-outline" class="text-lg"></ion-icon>
+          </button>
         </form>
+      </section>
 
-      </ion-card-content>
-
-    </ion-card>
+      <p class="auth-footer">
+        <span>Don't have an account?</span>
+        <a [routerLink]="signInPath" class="auth-link">
+          Create account
+        </a>
+      </p>
+    </main>
   </div>
-
 </ion-content>
