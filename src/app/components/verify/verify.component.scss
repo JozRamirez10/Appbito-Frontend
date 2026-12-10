@@ -1,13 +1,97 @@
-.btn-block{
-    width: 25%;
+:host {
+  display: block;
 }
 
-@media(max-width: 1201px){
-    .margin-verify{
-        margin: 0 3rem;
-    }
+.verify-brand {
+  text-decoration: none;
+  border-radius: 0.5rem;
+  transition: opacity 150ms ease;
 
-    .btn-block {
-        width: 75%;
-    }
+  &:hover {
+    opacity: 0.88;
+  }
+
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--app-accent) 65%, transparent);
+    outline-offset: 4px;
+  }
+}
+
+.verify-card {
+  --verify-accent: var(--app-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  padding: 2rem 1.5rem;
+  text-align: center;
+
+  &.is-success {
+    --verify-accent: var(--app-success);
+    border-color: color-mix(in srgb, var(--verify-accent) 24%, var(--app-border-header));
+    box-shadow:
+      var(--app-card-elevation),
+      0 0 48px -6px color-mix(in srgb, var(--verify-accent) var(--app-card-glow-opacity), transparent);
+  }
+}
+
+.verify-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--verify-accent) 35%, transparent);
+  background-color: color-mix(in srgb, var(--verify-accent) 14%, var(--app-surface-header));
+  color: var(--verify-accent);
+
+  ion-icon {
+    font-size: 2.15rem;
+  }
+
+  ion-spinner {
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--verify-accent);
+  }
+}
+
+.verify-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 21rem;
+}
+
+.verify-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--app-text-bright);
+}
+
+.verify-description {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--app-text-muted);
+}
+
+.verify-actions {
+  width: 100%;
+  padding-top: 1rem;
+  border-top: 1px solid var(--app-border-header);
+
+  > button {
+    width: 100%;
+  }
+}
+
+@media (min-width: 640px) {
+  .verify-card {
+    padding: 2.25rem 2rem;
+  }
 }
