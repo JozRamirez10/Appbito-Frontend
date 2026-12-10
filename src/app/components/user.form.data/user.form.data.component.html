@@ -1,132 +1,182 @@
-<div class="ion-margin">
-  <ion-list class="ion-padding-horizontal">
+@if (isEditing()) {
+  @let values = form();
+  @let fieldErr = fieldErrors();
+  @let submitting = isSubmitting();
 
-    <ion-row>
-      <ion-col>
-        <ion-input
-          label="Name"
-          label-placement="floating"
-          fill="outline"
-          [(ngModel)]="userForm().name"
-          name="name"
-          #name="ngModel"
+  <form class="app-form" (submit)="onSubmit($event)" novalidate>
+    @if (generalError(); as generalErr) {
+      <div class="app-form-alert" role="alert">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+        <span>{{ generalErr }}</span>
+      </div>
+    }
+
+    <!-- Name & Lastname -->
+    <div class="app-form-row">
+      <div class="app-form-field">
+        <label for="profile-name" class="app-field-label">
+          <ion-icon name="person-outline"></ion-icon>
+          <span>Name</span>
+          <span class="app-req-mark" aria-hidden="true">*</span>
+        </label>
+
+        <input
+          id="profile-name"
+          type="text"
+          class="app-input"
+          [class.is-invalid]="fieldErr.name"
+          [attr.aria-invalid]="fieldErr.name ? 'true' : null"
+          [attr.aria-describedby]="fieldErr.name ? 'profile-name-error' : null"
+          placeholder="First name"
+          autocomplete="given-name"
+          [value]="values.name"
+          [disabled]="submitting"
+          (input)="onInput(fields.name, $event)"
+          (blur)="markTouched(fields.name)"
           required
-          errorText="The name is required"
-          [disabled]="!isEditing('name')"
-          class="text-white"
-        >
-        </ion-input>
+        />
 
-        @if (errors()['name']) {
-          <ion-text color="danger">
-            <small>{{ errors()['name'] }}</small>
-          </ion-text>
+        @if (fieldErr.name) {
+          <span id="profile-name-error" class="app-field-error" role="alert">{{ fieldErr.name }}</span>
         }
+      </div>
 
-      </ion-col>
+      <div class="app-form-field">
+        <label for="profile-lastname" class="app-field-label">
+          <ion-icon name="person-outline"></ion-icon>
+          <span>Lastname</span>
+          <span class="app-req-mark" aria-hidden="true">*</span>
+        </label>
 
-      <ion-col size="auto">
-        @if (isEditing('name')) {
-          <ion-button color="medium" (click)="toggleEdit('name')">
-            <ion-icon slot="icon-only" name="close-sharp"></ion-icon>
-          </ion-button>
-
-          <ion-button color="warning" (click)="onSubmit()">
-            <ion-icon slot="icon-only" name="save-outline"></ion-icon>
-          </ion-button>
-        } @else {
-          <ion-button color="primary" (click)="toggleEdit('name')">
-            <ion-icon slot="icon-only" name="brush-outline"></ion-icon>
-          </ion-button>
-        }
-      </ion-col>
-    </ion-row>
-
-    <ion-row>
-      <ion-col>
-        <ion-input
-          label="Lastname"
-          label-placement="floating"
-          fill="outline"
-          [(ngModel)]="userForm().lastname"
-          name="lastname"
-          #lastname="ngModel"
+        <input
+          id="profile-lastname"
+          type="text"
+          class="app-input"
+          [class.is-invalid]="fieldErr.lastname"
+          [attr.aria-invalid]="fieldErr.lastname ? 'true' : null"
+          [attr.aria-describedby]="fieldErr.lastname ? 'profile-lastname-error' : null"
+          placeholder="Last name"
+          autocomplete="family-name"
+          [value]="values.lastname"
+          [disabled]="submitting"
+          (input)="onInput(fields.lastname, $event)"
+          (blur)="markTouched(fields.lastname)"
           required
-          errorText="The lastname is required"
-          [disabled]="!isEditing('lastname')"
-          class="text-white"
-        >
-        </ion-input>
+        />
 
-        @if (errors()['lastname']) {
-          <ion-text color="danger">
-            <small>{{ errors()['lastname'] }}</small>
-          </ion-text>
+        @if (fieldErr.lastname) {
+          <span id="profile-lastname-error" class="app-field-error" role="alert">{{ fieldErr.lastname }}</span>
         }
-      </ion-col>
+      </div>
+    </div>
 
-      <ion-col size="auto">
-        @if (isEditing('lastname')) {
-          <ion-button color="medium" (click)="toggleEdit('lastname')">
-            <ion-icon slot="icon-only" name="close-sharp"></ion-icon>
-          </ion-button>
+    <!-- Birth Date -->
+    <div class="app-form-field">
+      <label for="profile-birthdate" class="app-field-label">
+        <ion-icon name="calendar-outline"></ion-icon>
+        <span>Birth Date</span>
+        <span class="app-req-mark" aria-hidden="true">*</span>
+      </label>
 
-          <ion-button color="warning" (click)="onSubmit()">
-            <ion-icon slot="icon-only" name="save-outline"></ion-icon>
-          </ion-button>
-        } @else {
-          <ion-button color="primary" (click)="toggleEdit('lastname')">
-            <ion-icon slot="icon-only" name="brush-outline"></ion-icon>
-          </ion-button>
-        }
-      </ion-col>
-    </ion-row>
+      <input
+        id="profile-birthdate"
+        type="date"
+        class="app-input"
+        [class.is-invalid]="fieldErr.birthDate"
+        [attr.aria-invalid]="fieldErr.birthDate ? 'true' : null"
+        [attr.aria-describedby]="fieldErr.birthDate ? 'profile-birthdate-error' : null"
+        autocomplete="bday"
+        [max]="maxBirthDate"
+        [value]="values.birthDate"
+        [disabled]="submitting"
+        (input)="onInput(fields.birthDate, $event)"
+        (blur)="markTouched(fields.birthDate)"
+        required
+      />
 
-    <ion-row>
-      <ion-col class="ion-align-self-center ion-text-start">
-        <div style="display: inline-block;">
-          <ion-datetime-button
-            datetime="birthDate"
-            [disabled]="!isEditing('birthDate')"
-            >
-          </ion-datetime-button>
-        </div>
-      </ion-col>
+      @if (fieldErr.birthDate) {
+        <span id="profile-birthdate-error" class="app-field-error" role="alert">{{ fieldErr.birthDate }}</span>
+      }
+    </div>
 
-      <ion-col size="auto">
-        @if (isEditing('birthDate')) {
-          <ion-button color="medium" (click)="toggleEdit('birthDate')">
-            <ion-icon slot="icon-only" name="close-sharp"></ion-icon>
-          </ion-button>
+    <!-- Form Actions -->
+    <div class="app-form-actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="submitting"
+        (click)="cancelEditing()"
+      >
+        Cancel
+      </button>
 
-          <ion-button color="warning" (click)="onSubmit()">
-            <ion-icon slot="icon-only" name="save-outline"></ion-icon>
-          </ion-button>
-        } @else {
-          <ion-button color="primary" (click)="toggleEdit('birthDate')">
-            <ion-icon slot="icon-only" name="brush-outline"></ion-icon>
-          </ion-button>
-        }
-      </ion-col>
-    </ion-row>
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="!canSubmit()"
+      >
+        <ion-icon name="checkmark-outline" class="text-lg"></ion-icon>
+        <span>Save changes</span>
+      </button>
+    </div>
+  </form>
+} @else {
+  @let data = persistedForm();
 
-    <ion-modal [keepContentsMounted]="true">
-      <ng-template>
-        <ion-datetime
-          id="birthDate"
-          presentation="date"
-          [(ngModel)]="userForm().birthDate"
-          >
-        </ion-datetime>
-      </ng-template>
-    </ion-modal>
+  <!-- Read-Only Summary -->
+  <dl class="data-grid">
+        <div class="data-item">
+      <dt class="app-field-label">
+        <ion-icon name="person-outline"></ion-icon>
+        <span>Name</span>
+      </dt>
+      <dd class="data-value">{{ data.name || emptyFallback }}</dd>
+    </div>
 
-    <ion-row class="ion-margin-top ion-padding-top ion-justify-content-center">
-      <ion-button color="danger" (click)="handlerLogout()" >
-        <ion-text class="text-white">Logout</ion-text>
-      </ion-button>
-    </ion-row>
+    <div class="data-item">
+      <dt class="app-field-label">
+        <ion-icon name="person-outline"></ion-icon>
+        <span>Lastname</span>
+      </dt>
+      <dd class="data-value">{{ data.lastname || emptyFallback }}</dd>
+    </div>
 
-  </ion-list>
+    <div class="data-item is-full">
+      <dt class="app-field-label">
+        <ion-icon name="calendar-outline"></ion-icon>
+        <span>Birth Date</span>
+      </dt>
+      <dd class="data-value">{{ formattedBirthDate() }}</dd>
+    </div>
+  </dl>
 
-</div>
+  <div class="data-actions">
+    <button
+      type="button"
+      class="btn-secondary edit-trigger"
+      (click)="startEditing()"
+    >
+      <ion-icon name="create-outline" class="text-base"></ion-icon>
+      <span>Edit info</span>
+    </button>
+  </div>
+
+  <!-- Session Section -->
+  <div class="session-divider">
+    <section class="session-box" aria-label="Session">
+      <div class="session-info">
+        <h3 class="session-title">Session</h3>
+        <p class="session-desc">Sign out of your account on this device</p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-danger-subtle session-logout-btn"
+        (click)="onLogout()"
+      >
+        <ion-icon name="log-out-outline" class="text-base"></ion-icon>
+        <span>Sign out</span>
+      </button>
+    </section>
+  </div>
+}
