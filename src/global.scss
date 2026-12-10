@@ -50,6 +50,10 @@
 
   /* Resplandor trasero de las tarjetas (0% = apagado, 10%-16% = muy sutil) */
   --app-card-glow-opacity: 12%;
+  --app-card-border: color-mix(in srgb, var(--app-accent) 7%, var(--app-border-header));
+  --app-card-shadow:
+    0 14px 32px -8px rgba(0, 0, 0, 0.6),
+    0 0 48px -6px color-mix(in srgb, var(--app-accent) var(--app-card-glow-opacity), transparent);
 
   /* Superficie principal dentro de tarjetas (Today's Habits, filas impares Weekly, fondo Monthly) */
   --app-surface-item: var(--gray-secondary);
@@ -663,7 +667,7 @@ ion-modal.appbito-modal {
   }
 
   .app-field-label {
-    @apply flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider;
+    @apply flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wider;
     color: var(--app-text-muted);
   }
 
@@ -674,15 +678,6 @@ ion-modal.appbito-modal {
   .app-required-hint {
     font-size: 11px;
     font-weight: 500;
-    color: var(--app-text-dim);
-  }
-
-  .app-field-optional {
-    margin-left: auto;
-    font-size: 10px;
-    font-weight: 500;
-    text-transform: none;
-    letter-spacing: normal;
     color: var(--app-text-dim);
   }
 
@@ -815,11 +810,9 @@ ion-modal.appbito-modal {
   /* Tarjetas / Paneles */
   .app-card {
     @apply min-w-0 rounded-2xl p-4 sm:p-5;
-    border: 1px solid color-mix(in srgb, var(--app-accent) 7%, var(--app-border-header));
+    border: 1px solid var(--app-card-border);
     background-color: var(--app-surface-card);
-    box-shadow:
-      0 14px 32px -8px rgba(0, 0, 0, 0.6),
-      0 0 48px -6px color-mix(in srgb, var(--app-accent) var(--app-card-glow-opacity), transparent);
+    box-shadow: var(--app-card-shadow);
   }
 
   .app-card-header {
@@ -1127,6 +1120,45 @@ ion-modal.appbito-modal {
     background-color: color-mix(in srgb, var(--app-bg) 45%, transparent);
     color: var(--app-text-secondary);
   }
+}
+
+/* -------------------------------------------------------------------------
+- UTILIDADES GLOBALES SIN PURGA DE TAILWIND (Estados dinámicos Angular)
+- ------------------------------------------------------------------------- */
+.app-field-optional,
+.app-field-hint {
+  margin-left: auto;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--app-text-dim);
+}
+
+.app-field-optional {
+  font-size: 10px;
+}
+
+.app-field-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 11px;
+  white-space: nowrap;
+  transition: color 150ms ease;
+
+  ion-icon {
+    font-size: 0.875rem;
+    flex-shrink: 0;
+  }
+
+  &.is-met {
+    color: var(--app-success);
+  }
+}
+
+.app-divider {
+  height: 1px;
+  background-color: var(--app-border-header);
 }
 
 /* -------------------------------------------------------------------------
