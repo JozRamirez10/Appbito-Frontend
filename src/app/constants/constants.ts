@@ -87,7 +87,6 @@ export const FORM_VALIDATION = {
 } as const;
 
 export const FORM_LOGIN_MESSAGES = {
-    REQUIRED_FIELDS: 'Email and password required',
     INVALID_CREDENTIALS: 'Invalid email or password'
 } as const;
 
@@ -100,6 +99,7 @@ export const FORM_USER_MESSAGES = {
     EMAIL_INVALID: 'Enter a valid email address',
     PASSWORD_REQUIRED: 'Password is required',
     PASSWORD_MIN_LENGTH: `Password must be at least ${FORM_VALIDATION.MIN_PASSWORD_LENGTH} characters`,
+    PASSWORD_SAME_AS_CURRENT: 'New password must be different from current password',
     CONFIRM_PASSWORD_REQUIRED: 'Please confirm your password',
     PASSWORDS_MISMATCH: "Passwords don't match",
 } as const;
@@ -149,6 +149,8 @@ export const ALERTS = {
 const ZERO = 0;
 const ZERO_STRING = '0';
 const STATUS_ZERO = ZERO;
+const MAX_IMAGE_SIZE_MB = 2;
+
 export const ERRORS = {
     STATUS_ZERO,
     ERROR_KEY: 'error',
@@ -158,7 +160,7 @@ export const ERRORS = {
     ],
     NO_FILE_SELECTED_ERROR: 'No file selected.',
     INVALID_FILE_ERROR: 'Invalid file type. Only PNG and JPG are allowed.',
-    FILE_TOO_LARGE_ERROR: 'File is too large. Maximum size is 2MB.'
+    FILE_TOO_LARGE_ERROR: `File is too large. Maximum size is ${MAX_IMAGE_SIZE_MB}MB.`,
 } as const;
 
 export const HABIT_FREQUENCIES = {
@@ -202,8 +204,12 @@ export const APP = {
     TIME_RESIZE: 200,
     TIME_REFRESH_MS: 500,
     SIZE_KB: 1024,
-    MAX_IMAGE_SIZE_MB: 2,
-    ALLOWED_IMAGE_TYPES: ['image/png', 'image/jpeg', 'image/jpg']
+    MAX_IMAGE_SIZE_MB,
+    ALLOWED_IMAGE_TYPES: ['image/png', 'image/jpeg', 'image/jpg'],
+} as const;
+
+export const ASSETS = {
+    DEFAULT_AVATAR: '/img/image-user-default.jpg',
 } as const;
 
 export const CSS_VARIABLES = {
