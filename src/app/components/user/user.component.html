@@ -1,133 +1,253 @@
-<ion-content>
-  <div class="safe-area-top safe-area-bottom">
+@let user = userState.user();
+@let currentTab = activeTab();
+@let activeTabMeta = currentTabOption();
+@let avatarSrc = currentAvatar();
+@let modalOpen = isModalOpen();
+@let uploading = userState.isUploadingImage();
 
-    <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
-        <ion-refresher-content/>
-    </ion-refresher>
+<ion-content class="appbito-content">
+  <ion-refresher
+    slot="fixed"
+    [disabled]="modalOpen || uploading || isEditingData()"
+    (ionRefresh)="doRefresh($event)"
+  >
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
 
-    <ion-card>
-      <ion-card-header class="ion-text-end">
-        <div style="display:inline-block;">
-          <ion-button color="danger" class="ion-margin-end" [routerLink]="['/dailyHabits']">
-            <ion-icon class="icon-white" slot="icon-only" name="close-sharp"></ion-icon>
-          </ion-button>
+  <div class="app-page">
+    <!-- Top Header -->
+    <header class="app-header-bar profile-header">
+      <div class="app-header-inner is-narrow is-centered">
+        <button
+          type="button"
+          class="btn-icon-round"
+          title="Go back"
+          aria-label="Go back"
+          [routerLink]="backRoute"
+          routerDirection="back"
+        >
+          <ion-icon name="arrow-back-outline" class="text-lg"></ion-icon>
+        </button>
+
+        <div class="app-header-center">
+          <h1 class="app-title">My Profile</h1>
+          <p class="app-subtitle">Manage your account and security</p>
         </div>
-      </ion-card-header>
 
-      <ion-card-content>
+        <div class="app-nav" aria-hidden="true"></div>
+      </div>
+    </header>
 
-        @let user = userState.user();
+    <!-- Main Content -->
+    <main class="app-container is-narrow profile-layout">
+      @if (user) {
+        <!-- Left Sidebar: Identity + Section Navigation -->
+        <aside class="app-card profile-sidebar">
+          <div class="profile-identity">
+            <div class="avatar-wrap">
+              <img
+                [src]="avatarSrc"
+                class="avatar-img"
+                alt="Profile picture"
+                width="120"
+                height="120"
+              />
 
-        @if (user) {
-          <div>
+              <button
+                type="button"
+                class="avatar-edit-btn"
+                title="Change profile photo"
+                aria-label="Change profile photo"
+                [disabled]="uploading"
+                (click)="openImageModal()"
+              >
+                <ion-icon name="camera-outline"></ion-icon>
+              </button>
+            </div>
 
-            <div class="profile-container">
-              @if (user.image) {
-                <img [src]="user.image" class="rounded-circle mx-auto d-block profile-image" alt="image-user" width="150" height="150" />
-              }@else{
-                <img src="/img/image-user-default.jpg" class="rounded-circle mx-auto d-block profile-image" alt="image-user" width="150" height="150">
+            <div class="profile-meta">
+              <h2 class="profile-name">{{ user.name }} {{ user.lastname }}</h2>
+              <p class="profile-email">
+                <ion-icon name="mail-outline"></ion-icon>
+                <span>{{ user.email }}</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="app-divider sidebar-divider" aria-hidden="true"></div>
+
+          <div class="profile-tabs-wrap">
+            <div class="profile-tabs" role="tablist" aria-label="Account sections">
+              @for (tab of tabs; track tab.id) {
+                @let selected = currentTab === tab.id;
+                <button
+                  type="button"
+                  role="tab"
+                  class="profile-tab"
+                  [id]="'tab-' + tab.id"
+                  [class.is-active]="selected"
+                  [class.is-danger]="tab.isDanger"
+                  [attr.aria-selected]="selected"
+                  [attr.aria-controls]="selected ? 'panel-' + tab.id : null"
+                  (click)="selectTab(tab.id)"
+                >
+                  <ion-icon [name]="tab.icon"></ion-icon>
+                  <span class="label-full">{{ tab.label }}</span>
+                  <span class="label-short">{{ tab.shortLabel }}</span>
+                </button>
               }
-
-              <ion-button class="edit-image-btn" shape="round" (click)="isOpen.set(true)">
-                <ion-icon slot="icon-only" name="brush-outline"></ion-icon>
-              </ion-button>
-            </div>
-
-            <div class="ion-margin">
-              <p>
-                <ion-text class="ion-text-center text-white" style="display: block;">
-                  <strong>{{ user.name }} {{ user.lastname }}</strong>
-                </ion-text>
-              </p>
-              <p>
-                <ion-text class="ion-text-center text-white" style="display: block;">
-                  <i>{{ user.email }}</i>
-                </ion-text>
-              </p>
             </div>
           </div>
+        </aside>
 
-          <ion-segment>
-            <ion-segment-button value="dataTab" content-id="dataTab">
-              <ion-label>Data</ion-label>
-            </ion-segment-button>
-            <ion-segment-button value="passwordTab" content-id="passwordTab">
-              <ion-label>Password</ion-label>
-            </ion-segment-button>
-            <ion-segment-button value="deleteTab" content-id="deleteTab">
-              <ion-label class="label-space">Delete Account</ion-label>
-            </ion-segment-button>
-          </ion-segment>
+        <!-- Right Panel: Active Form -->
+        <section
+          class="app-card profile-panel"
+          role="tabpanel"
+          [id]="'panel-' + currentTab"
+          [attr.aria-labelledby]="'tab-' + currentTab"
+        >
+          <header class="panel-header">
+            <div class="panel-header-info">
+              <div class="app-card-heading">
+                <ion-icon [name]="activeTabMeta.icon" class="app-card-icon"></ion-icon>
+                <h2 class="app-card-title">{{ activeTabMeta.label }}</h2>
+              </div>
+              <p class="panel-subtitle">{{ activeTabMeta.subtitle }}</p>
+            </div>
 
-          <ion-segment-view>
-            <ion-segment-content id="dataTab">
-              <app-user-form-data />
-            </ion-segment-content>
-            <ion-segment-content id="passwordTab">
-              <app-user-form-password />
-            </ion-segment-content>
-            <ion-segment-content id="deleteTab">
-              <app-user-form-delete />
-            </ion-segment-content>
-          </ion-segment-view>
+            @if (currentTab === tabIds.DATA && !isEditingData()) {
+              <button
+                type="button"
+                class="btn-secondary panel-edit-btn"
+                (click)="isEditingData.set(true)"
+              >
+                <ion-icon name="create-outline" class="text-base"></ion-icon>
+                <span>Edit</span>
+              </button>
+            }
+          </header>
 
-        } @else {
-          <div class="ion-text-center ion-padding">
-            <ion-spinner name="crescent" color="primary"/>
+          <div class="panel-body">
+            @switch (currentTab) {
+              @case (tabIds.DATA) {
+                <app-user-form-data [(isEditing)]="isEditingData" />
+              }
+              @case (tabIds.PASSWORD) {
+                <app-user-form-password />
+              }
+              @case (tabIds.DELETE) {
+                <app-user-form-delete />
+              }
+            }
           </div>
-        }
-
-      </ion-card-content>
-
-    </ion-card>
+        </section>
+      } @else {
+        <section class="app-card profile-loading">
+          <div class="app-spinner">
+            <ion-spinner name="crescent"></ion-spinner>
+          </div>
+        </section>
+      }
+    </main>
   </div>
 </ion-content>
 
-<ion-modal [isOpen]="isOpen()" [initialBreakpoint]="0.75" [breakpoints]="[0, 0.75]" (didDismiss)="onModalDismiss()">
+<!-- Edit Profile Photo Modal -->
+<ion-modal
+  class="appbito-modal"
+  [isOpen]="modalOpen"
+  (didDismiss)="onModalDismiss()"
+>
   <ng-template>
-    <ion-content>
-      <ion-card>
-        <ion-card-header>
+    @let file = selectedFile();
+    @let fileErr = fileError();
 
-          <ion-row>
-            <ion-col class="ion-align-self-end">
-              <h4 class="ion-margin-start text-white">Edit Image</h4>
-            </ion-col>
+    <div class="modal-sheet">
+      <header class="modal-header">
+        <div class="app-card-heading">
+          <ion-icon name="camera-outline" class="app-card-icon"></ion-icon>
+          <h2 class="app-card-title">Profile Photo</h2>
+        </div>
 
-            <ion-col size="auto">
-              <ion-button color="danger" class="ion-margin-end" (click)="isOpen.set(false)">
-                <ion-icon class="icon-white" slot="icon-only" name="close-sharp"></ion-icon>
-              </ion-button>
-            </ion-col>
-          </ion-row>
+        <button
+          type="button"
+          class="btn-ghost-icon"
+          title="Close"
+          aria-label="Close modal"
+          (click)="closeImageModal()"
+        >
+          <ion-icon name="close-outline" class="text-lg"></ion-icon>
+        </button>
+      </header>
 
-        </ion-card-header>
+      <div class="modal-body">
+        <div class="modal-preview-wrap">
+          <img
+            [src]="previewUrl() ?? avatarSrc"
+            class="avatar-img modal-preview-img"
+            alt="Profile photo preview"
+            width="112"
+            height="112"
+          />
+        </div>
 
-        <ion-card-content class="ion-text-center">
-          <input type="file" accept=".png,.jpg,.jpeg" class="ion-margin" (change)="onFileSelected($event)">
+        <input
+          id="profile-photo-input"
+          type="file"
+          class="sr-only file-input"
+          [accept]="acceptedImageTypes"
+          [attr.aria-invalid]="fileErr ? 'true' : null"
+          [attr.aria-describedby]="fileErr ? 'profile-photo-error' : null"
+          (change)="onFileSelected($event)"
+        />
 
-          @if (fileError()) {
-            <ion-text color="danger">{{ fileError() }}</ion-text>
+        <label
+          for="profile-photo-input"
+          class="file-dropzone"
+          [class.has-file]="file"
+          [class.is-invalid]="fileErr"
+        >
+          <span class="file-dropzone-icon">
+            <ion-icon name="cloud-upload-outline"></ion-icon>
+          </span>
+
+          @if (file) {
+            <span class="file-dropzone-title">{{ file.name }}</span>
+            <span class="file-dropzone-sub">{{ selectedFileSize() }} · Tap to replace</span>
+          } @else {
+            <span class="file-dropzone-title">Choose a new photo</span>
+            <span class="file-dropzone-sub">PNG or JPG · Max {{ maxImageSizeMb }}MB</span>
           }
+        </label>
 
-          <ion-row class="ion-margin">
-            <ion-col>
-              <ion-button color="medium" (click)="isOpen.set(false)">
-                Close
-              </ion-button>
-            </ion-col>
+        @if (fileErr) {
+          <div id="profile-photo-error" class="app-form-alert" role="alert">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            <span>{{ fileErr }}</span>
+          </div>
+        }
+      </div>
 
-            <ion-col>
-              <ion-button [disabled]="!selectedFile()" (click)="onSaveImage($event)">
-                Save Changes
-              </ion-button>
-            </ion-col>
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn-secondary"
+          (click)="closeImageModal()"
+        >
+          Cancel
+        </button>
 
-          </ion-row>
-        </ion-card-content>
-
-      </ion-card>
-    </ion-content>
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="!file || uploading"
+          (click)="onSaveImage()"
+        >
+          <ion-icon name="checkmark-outline" class="text-lg"></ion-icon>
+          <span>Save photo</span>
+        </button>
+      </footer>
+    </div>
   </ng-template>
 </ion-modal>
-

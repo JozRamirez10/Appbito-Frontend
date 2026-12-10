@@ -62,6 +62,7 @@ export abstract class BaseForm {
   }
 
   protected clearErrors(): void {
+    if (Object.keys(this.errors()).length === 0) return;
     this.errors.set({});
   }
 }

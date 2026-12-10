@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.data-item,
+.session-box {
+  border-radius: 0.75rem;
+  border: 1px solid var(--app-border-header);
+  background-color: var(--app-surface-header);
+}
+
+/* -------------------------------------------------------------------------
+- READ-ONLY SUMMARY
+- ------------------------------------------------------------------------- */
+.data-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.data-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.875rem;
+  min-width: 0;
+}
+
+.data-value {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--app-text-primary);
+  overflow-wrap: break-word;
+}
+
+.data-actions {
+  margin-top: 1rem;
+}
+
+.edit-trigger {
+  width: 100%;
+}
+
+/* -------------------------------------------------------------------------
+- SESSION SECTION
+- ------------------------------------------------------------------------- */
+.session-divider {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--app-border-header);
+}
+
+.session-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+}
+
+.session-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.session-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--app-text-primary);
+}
+
+.session-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--app-text-muted);
+}
+
+.session-logout-btn {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+/* -------------------------------------------------------------------------
+- RESPONSIVE
+- ------------------------------------------------------------------------- */
+@media (min-width: 640px) {
+  .data-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .data-item.is-full {
+    grid-column: 1 / -1;
+  }
+
+  .session-box {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .session-logout-btn {
+    width: auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .data-actions {
+    display: none;
+  }
+}

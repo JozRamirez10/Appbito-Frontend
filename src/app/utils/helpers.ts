@@ -7,6 +7,10 @@ import { Months } from '../enums/months.enum';
 import { HabitProgress } from '../models/dtos/habit.progress.model';
 import { ModalService } from '../services/modal.service';
 
+const DATE_PART_LENGTH = 2;
+const FILE_SIZE_DECIMALS = 2;
+const INTERCEPTOR_STATUS_CODES: ReadonlySet<number> = new Set(ERRORS.ERROR_STATUS_INTERCEPTOR);
+
 const DAY_MAP: readonly DaysOfWeek[] = [
   DaysOfWeek.SUNDAY,
   DaysOfWeek.MONDAY,
@@ -19,7 +23,7 @@ const DAY_MAP: readonly DaysOfWeek[] = [
 
 /**********************
  * Date
-**********************/
+ **********************/
 
 export function getDayOfWeek(): DaysOfWeek {
   return DAY_MAP[new Date().getDay()];
@@ -33,8 +37,8 @@ export function dateToDatetimeStr(date: Date): string {
 
 export function formatDateToString(date: Date): string {
   const year = date.getFullYear();
-  const month = (date.getMonth() + 1).toString().padStart(2, GENERAL.ZERO_STRING);
-  const day = date.getDate().toString().padStart(2, GENERAL.ZERO_STRING);
+  const month = (date.getMonth() + 1).toString().padStart(DATE_PART_LENGTH, GENERAL.ZERO_STRING);
+  const day = date.getDate().toString().padStart(DATE_PART_LENGTH, GENERAL.ZERO_STRING);
   return [year, month, day].join(GENERAL.HYPEN);
 }
 
@@ -105,13 +109,13 @@ export function getMonthsFromRange(
 
 /**********************
  * Progress
-**********************/
+ **********************/
 
 export function getMonthlyProgressKey(year: number, month: number, habitId: number): string {
   return [year, month, habitId].join(GENERAL.HYPEN);
 }
 
-export function getDone(day: Date, habitProgress: HabitProgress[]): number {
+export function getDone(day: Date, habitProgress: readonly HabitProgress[]): number {
   if (!day || !habitProgress) return 0;
 
   const dayStr = formatDateToString(day);
@@ -120,7 +124,7 @@ export function getDone(day: Date, habitProgress: HabitProgress[]): number {
   return progress ? progress.timesPerformed : 0;
 }
 
-export function hasNote(day: Date, habitProgress: HabitProgress[]): boolean {
+export function hasNote(day: Date, habitProgress: readonly HabitProgress[]): boolean {
   if (!day || !habitProgress) return false;
 
   const dayStr = formatDateToString(day);
@@ -128,11 +132,21 @@ export function hasNote(day: Date, habitProgress: HabitProgress[]): boolean {
 }
 
 /**********************
+ * Files
+ **********************/
+
+export function formatFileSize(bytes: number): string {
+  const kb = bytes / APP.SIZE_KB;
+  if (kb < APP.SIZE_KB) return `${Math.round(kb)} KB`;
+  return `${(kb / APP.SIZE_KB).toFixed(FILE_SIZE_DECIMALS)} MB`;
+}
+
+/**********************
  * Errors
-**********************/
+ **********************/
 
 export function hasNotErrorInterceptors(err: HttpErrorResponse): boolean {
-  return !ERRORS.ERROR_STATUS_INTERCEPTOR.includes(err.status);
+  return !INTERCEPTOR_STATUS_CODES.has(err.status);
 }
 
 export function notifyError(
