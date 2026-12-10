@@ -18,11 +18,11 @@ export const VIEWS = {
 };
 
 export const PATHS = {
-    LOGIN: '/login',
+    LOGIN: `/${VIEWS.LOGIN}`,
     LOGOUT: '/logout',
     AUTH: '/auth',
     REFRESH: '/refresh',
-    VERIFY: '/verify'
+    VERIFY: `/${VIEWS.VERIFY}`,
 } as const;
 
 const API = "/api"
