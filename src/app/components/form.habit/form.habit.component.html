@@ -78,11 +78,11 @@
                 @if (freqLabel || item.hour) {
                   <div class="summary-chips">
                     @if (freqLabel) {
-                      <span class="summary-chip">{{ freqLabel }}</span>
+                      <span class="app-meta-chip">{{ freqLabel }}</span>
                     }
 
                     @if (item.hour) {
-                      <span class="summary-chip is-time">
+                      <span class="app-meta-chip is-time">
                         <ion-icon name="time-outline"></ion-icon>
                         <span>{{ item.hour }}</span>
                       </span>

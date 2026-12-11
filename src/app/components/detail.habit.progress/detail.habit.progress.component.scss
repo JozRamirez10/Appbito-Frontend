@@ -1,27 +1,14 @@
-.progress-modal,
-.modal-header,
 .modal-form,
-.modal-body,
 .field-group {
   display: flex;
   flex-direction: column;
 }
 
-.progress-modal {
-  max-height: 88dvh;
-  background-color: var(--app-surface-card);
-}
-
-.modal-header,
-.modal-footer {
-  flex-shrink: 0;
-  background-color: var(--app-surface-header);
-}
-
-.modal-header {
+.progress-modal-header {
+  flex-direction: column;
+  align-items: stretch;
   gap: 0.625rem;
   padding: 0.5rem 1rem 0.875rem;
-  border-bottom: 1px solid var(--app-border-header);
 }
 
 .sheet-handle {
@@ -83,16 +70,13 @@
   }
 }
 
-.modal-form,
-.modal-body {
+.modal-form {
   flex: 1 1 auto;
   min-height: 0;
 }
 
-.modal-body {
-  gap: 1rem;
+.progress-modal-body {
   padding: 1rem;
-  overflow-y: auto;
 
   &:last-child {
     padding-bottom: calc(1rem + var(--ion-safe-area-bottom, 0px));
@@ -196,12 +180,8 @@
   }
 }
 
-.modal-footer {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.875rem 1rem calc(0.875rem + var(--ion-safe-area-bottom, 0px));
-  border-top: 1px solid var(--app-border-header);
+.progress-modal-footer {
+  padding-inline: 1rem;
 }
 
 .save-btn {
@@ -209,7 +189,7 @@
 }
 
 @media (min-width: 768px) {
-  .modal-header {
+  .progress-modal-header {
     padding-top: 0.875rem;
   }
 
