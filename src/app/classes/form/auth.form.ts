@@ -1,19 +1,18 @@
 import { DestroyRef, Directive, inject } from '@angular/core';
 import { RefresherCustomEvent, ViewWillEnter } from '@ionic/angular/standalone';
 import { APP } from '../../constants/constants';
-import { ModalService } from '../../services/modal.service';
 import { BaseForm } from './base.form';
 
 @Directive()
-export abstract class AuthForm extends BaseForm implements ViewWillEnter {
+export abstract class AuthForm<TForm extends object> extends BaseForm<TForm> 
+  implements ViewWillEnter {
 
-  protected readonly modalService = inject(ModalService);
   private readonly destroyRef = inject(DestroyRef);
 
   private refreshTimerId: ReturnType<typeof setTimeout> | null = null;
 
-  constructor() {
-    super();
+  constructor(initialForm: Readonly<TForm>) {
+    super(initialForm);
     this.destroyRef.onDestroy(() => this.clearRefreshTimer());
   }
 
@@ -33,10 +32,6 @@ export abstract class AuthForm extends BaseForm implements ViewWillEnter {
   protected enterOnView(): void {
     this.resetForm();
     this.modalService.dismissLoading();
-  }
-
-  protected resetForm(): void {
-    this.clearErrors();
   }
 
   private clearRefreshTimer(): void {

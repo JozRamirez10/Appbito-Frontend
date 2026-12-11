@@ -6,24 +6,18 @@ import { addIcons } from 'ionicons';
 import { alertCircleOutline, arrowForwardOutline, eyeOffOutline, eyeOutline, lockClosedOutline, logInOutline, mailOutline } from 'ionicons/icons';
 import { finalize } from 'rxjs';
 import { AuthForm } from 'src/app/classes/form/auth.form';
-import { FORM_LOGIN_MESSAGES, FORM_USER_MESSAGES, FORM_VALIDATION, VIEWS } from 'src/app/constants/constants';
+import { FieldErrors } from 'src/app/classes/form/base.form';
+import { FORM_LOGIN_MESSAGES, FORM_USER_MESSAGES, GENERAL, PATHS } from 'src/app/constants/constants';
 import { ModalActions } from 'src/app/enums/modal.actions.enum';
 import { LoginRequest } from 'src/app/models/dtos/auth.model';
 import { AuthService } from 'src/app/services/auth.service';
-
-type LoginFormField = keyof LoginRequest;
-type LoginFieldMap = { readonly [K in LoginFormField]: K };
+import { UserState } from 'src/app/states/user.state';
+import { validateEmail, validateRequired } from 'src/app/utils/form.validators';
 
 const INITIAL_FORM: Readonly<LoginRequest> = {
-  email: '',
-  password: '',
+  email: GENERAL.EMPTY_STRING,
+  password: GENERAL.EMPTY_STRING,
 };
-
-const FORM_FIELDS = Object.keys(INITIAL_FORM) as readonly LoginFormField[];
-
-const LOGIN_FIELDS = Object.fromEntries(
-  FORM_FIELDS.map(field => [field, field])
-) as LoginFieldMap;
 
 @Component({
   selector: 'app-login',
@@ -40,87 +34,28 @@ const LOGIN_FIELDS = Object.fromEntries(
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss'],
 })
-export class LoginComponent extends AuthForm {
+export class LoginComponent extends AuthForm<LoginRequest> {
 
   private readonly authService = inject(AuthService);
+  private readonly userState = inject(UserState);
   private readonly router = inject(Router);
 
-  readonly fields = LOGIN_FIELDS;
-  readonly signInPath = `/${VIEWS.SIGN_IN}`;
-
-  readonly form = signal<LoginRequest>({ ...INITIAL_FORM });
+  readonly signInPath = PATHS.SIGN_IN;
   readonly showPassword = signal<boolean>(false);
-  readonly isSubmitting = signal<boolean>(false);
 
-  private readonly touched = signal<ReadonlySet<LoginFormField>>(new Set());
-  private readonly submitted = signal<boolean>(false);
-
-  private readonly validationErrors = computed<Record<LoginFormField, string | null>>(() => {
+  protected readonly validationErrors = computed<FieldErrors<LoginRequest>>(() => {
     const { email, password } = this.form();
-    const trimmedEmail = email.trim();
 
     return {
-      email: !trimmedEmail
-        ? FORM_USER_MESSAGES.EMAIL_REQUIRED
-        : !FORM_VALIDATION.EMAIL_REGEX.test(trimmedEmail)
-          ? FORM_USER_MESSAGES.EMAIL_INVALID
-          : null,
-      password: password ? null : FORM_USER_MESSAGES.PASSWORD_REQUIRED,
+      email: validateEmail(email),
+      password: validateRequired(password, FORM_USER_MESSAGES.PASSWORD_REQUIRED, false),
     };
   });
 
-  readonly fieldErrors = computed<Record<LoginFormField, string | null>>(() => {
-    const backend = this.errors();
-    const validation = this.validationErrors();
-    const result = {} as Record<LoginFormField, string | null>;
-
-    for (const field of FORM_FIELDS) {
-      result[field] = backend[field] || (this.shouldShowError(field) ? validation[field] : null);
-    }
-
-    return result;
-  });
-
-  private readonly isFormValid = computed<boolean>(() =>
-    FORM_FIELDS.every(field => this.validationErrors()[field] === null)
-  );
-
-  readonly canSubmit = computed<boolean>(() =>
-    this.isFormValid() && !this.isSubmitting()
-  );
-
   constructor() {
-    super();
+    super(INITIAL_FORM);
     addIcons({ alertCircleOutline, arrowForwardOutline, eyeOffOutline, eyeOutline, 
-      lockClosedOutline, logInOutline, mailOutline 
-    });
-  }
-
-  protected override enterOnView(): void {
-    super.enterOnView();
-    this.authService.removeSession();
-  }
-
-  protected override resetForm(): void {
-    super.resetForm();
-    this.form.set({ ...INITIAL_FORM });
-    this.showPassword.set(false);
-    this.touched.set(new Set());
-    this.submitted.set(false);
-  }
-
-  onInput(field: LoginFormField, event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.form.update(current => ({ ...current, [field]: value }));
-    this.clearFieldError(field);
-  }
-
-  markTouched(field: LoginFormField): void {
-    this.touched.update(current => {
-      if (current.has(field)) return current;
-      const next = new Set(current);
-      next.add(field);
-      return next;
+      lockClosedOutline, logInOutline, mailOutline
     });
   }
 
@@ -129,13 +64,7 @@ export class LoginComponent extends AuthForm {
   }
 
   onSubmit(event?: Event): void {
-    event?.preventDefault();
-    if (this.isSubmitting()) return;
-
-    this.submitted.set(true);
-    this.clearErrors();
-
-    if (!this.isFormValid()) return;
+    if (!this.prepareSubmit(event)) return;
 
     const { email, password } = this.form();
     const payload: LoginRequest = {
@@ -147,15 +76,13 @@ export class LoginComponent extends AuthForm {
     this.modalService.showModal(ModalActions.LOADING);
 
     this.authService.loginUser(payload).pipe(
-      finalize(() => {
-        this.isSubmitting.set(false);
-        this.modalService.dismissLoading();
-      })
+      finalize(() => this.modalService.dismissLoading())
     ).subscribe({
       next: () => {
-        this.router.navigateByUrl(`/${VIEWS.DAILY_HABITS}`, { replaceUrl: true });
+        this.router.navigateByUrl(PATHS.DAILY_HABITS, { replaceUrl: true });
       },
       error: (err: HttpErrorResponse) => {
+        this.isSubmitting.set(false);
         if (err.status === HttpStatusCode.BadRequest) {
           this.handleFormError(err);
         } else if (
@@ -168,7 +95,14 @@ export class LoginComponent extends AuthForm {
     });
   }
 
-  private shouldShowError(field: LoginFormField): boolean {
-    return this.submitted() || this.touched().has(field);
+  protected override enterOnView(): void {
+    super.enterOnView();
+    this.userState.clearUser();
+    this.authService.removeSession();
+  }
+
+  protected override resetForm(values?: Readonly<LoginRequest>): void {
+    super.resetForm(values);
+    this.showPassword.set(false);
   }
 }
