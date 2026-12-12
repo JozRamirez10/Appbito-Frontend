@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { computed, Directive, inject, Signal, signal, WritableSignal } from '@angular/core';
 import { ERRORS } from '../../constants/constants';
 import { ModalService } from '../../services/modal.service';
+import { extractErrorMessage, isErrorMap } from '../../utils/helpers';
 
 export type FormField<TForm extends object> = keyof TForm & string;
 export type FieldMap<TForm extends object> = { readonly [K in FormField<TForm>]: K };
@@ -32,21 +33,6 @@ export function createPasswordVisibility<TField extends string>(
     },
     reset: () => visibility.set({ ...initial }),
   };
-}
-
-function isErrorMap(value: unknown): value is Record<string, string> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function extractErrorMessage(body: unknown): string | null {
-  if (typeof body === 'string') return body.trim() || null;
-
-  if (isErrorMap(body)) {
-    const value: unknown = body[ERRORS.ERROR_KEY];
-    return typeof value === 'string' ? value.trim() || null : null;
-  }
-
-  return null;
 }
 
 @Directive()

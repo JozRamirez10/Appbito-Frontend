@@ -5,7 +5,6 @@ import { addIcons } from 'ionicons';
 import { addOutline, arrowBackOutline, listOutline } from 'ionicons/icons';
 import { HabitViewRefresh } from 'src/app/classes/refresh/habit.view.refresh';
 import { DetailHabitComponent } from 'src/app/components/detail.habit/detail.habit.component';
-import { getTwoMonthlyRangesForDate } from 'src/app/utils/helpers';
 
 @Component({
   selector: 'app-list-habits',
@@ -37,10 +36,5 @@ export class ListHabitsComponent extends HabitViewRefresh {
       const currentHabits = this.habits();
       untracked(() => this.habitState.loadMissingStreaks(currentHabits));
     });
-  }
-
-  override loadData(): void {
-    const ranges = getTwoMonthlyRangesForDate(new Date());
-    this.habitState.loadHabitsWithProgress(ranges.start, ranges.end);
   }
 }

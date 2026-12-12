@@ -4,11 +4,12 @@ import { APP, ERRORS, GENERAL } from '../constants/constants';
 import { DaysOfWeek } from '../enums/days.enum';
 import { ModalActions } from '../enums/modal.actions.enum';
 import { Months } from '../enums/months.enum';
-import { HabitProgress } from '../models/dtos/habit.progress.model';
 import { ModalService } from '../services/modal.service';
 
 const DATE_PART_LENGTH = 2;
 const FILE_SIZE_DECIMALS = 2;
+const DAYS_IN_WEEK = 7;
+const MONDAY_OFFSET = 6;
 const INTERCEPTOR_STATUS_CODES: ReadonlySet<number> = new Set(ERRORS.ERROR_STATUS_INTERCEPTOR);
 
 const DAY_MAP: readonly DaysOfWeek[] = [
@@ -27,6 +28,10 @@ const DAY_MAP: readonly DaysOfWeek[] = [
 
 export function getDayOfWeek(): DaysOfWeek {
   return DAY_MAP[new Date().getDay()];
+}
+
+export function getMondayDayIndex(date: Date): number {
+  return (date.getDay() + MONDAY_OFFSET) % DAYS_IN_WEEK;
 }
 
 export function dateToDatetimeStr(date: Date): string {
@@ -115,22 +120,6 @@ export function getMonthlyProgressKey(year: number, month: number, habitId: numb
   return [year, month, habitId].join(GENERAL.HYPEN);
 }
 
-export function getDone(day: Date, habitProgress: readonly HabitProgress[]): number {
-  if (!day || !habitProgress) return 0;
-
-  const dayStr = formatDateToString(day);
-  const progress = habitProgress.find(p => p.date === dayStr && p.timesPerformed >= 1);
-
-  return progress ? progress.timesPerformed : 0;
-}
-
-export function hasNote(day: Date, habitProgress: readonly HabitProgress[]): boolean {
-  if (!day || !habitProgress) return false;
-
-  const dayStr = formatDateToString(day);
-  return habitProgress.some(p => p.date === dayStr && Boolean(p.note?.length));
-}
-
 /**********************
  * Files
  **********************/
@@ -144,6 +133,21 @@ export function formatFileSize(bytes: number): string {
 /**********************
  * Errors
  **********************/
+
+export function isErrorMap(value: unknown): value is Record<string, string> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function extractErrorMessage(body: unknown): string | null {
+  if (typeof body === 'string') return body.trim() || null;
+
+  if (isErrorMap(body)) {
+    const value: unknown = body[ERRORS.ERROR_KEY];
+    return typeof value === 'string' ? value.trim() || null : null;
+  }
+
+  return null;
+}
 
 export function hasNotErrorInterceptors(err: HttpErrorResponse): boolean {
   return !INTERCEPTOR_STATUS_CODES.has(err.status);

@@ -7,7 +7,7 @@ import { addIcons } from 'ionicons';
 import { alertCircleOutline, arrowBackOutline, calendarOutline, checkmarkOutline, chevronDownOutline, createOutline, flame, repeatOutline, sparklesOutline, timeOutline } from 'ionicons/icons';
 import { finalize } from 'rxjs';
 import { BaseForm, FieldErrors, FormField, StringFormField } from 'src/app/classes/form/base.form';
-import { APP, CSS_VARIABLES, FORM_HABIT_MESSAGES, GENERAL, HABIT_FREQUENCIES, PATHS } from 'src/app/constants/constants';
+import { APP, CSS_VARIABLES, FORM_HABIT_MESSAGES, GENERAL, PATHS } from 'src/app/constants/constants';
 import { DaysOfWeek } from 'src/app/enums/days.enum';
 import { ModalActions } from 'src/app/enums/modal.actions.enum';
 import { Habit } from 'src/app/models/dtos/habit.model';
@@ -15,6 +15,7 @@ import { HabitView } from 'src/app/models/views/habit.view';
 import { HabitState } from 'src/app/states/habit.state';
 import { validateRequired } from 'src/app/utils/form.validators';
 import { getHabitColor } from 'src/app/utils/habit.colors';
+import { ALL_HABIT_DAYS, DayPresetOption, findDayPreset, HABIT_DAY_OPTIONS, HABIT_DAY_PRESETS } from 'src/app/utils/habit.schedule';
 import { dateToDatetimeStr } from 'src/app/utils/helpers';
 import { CalendarProgressComponent } from '../calendar.progress/calendar.progress.component';
 
@@ -24,32 +25,12 @@ const FORM_MODES = {
   view: 'view',
 } as const;
 
-const DAY_PRESETS = {
-  all: 'all',
-  weekdays: 'weekdays',
-  weekends: 'weekends',
-} as const;
-
 type FormMode = (typeof FORM_MODES)[keyof typeof FORM_MODES];
-type DayPreset = (typeof DAY_PRESETS)[keyof typeof DAY_PRESETS];
 type HabitFormField = keyof Pick<Habit, 'name' | 'description' | 'days' | 'hour'>;
 
 type HabitFormValues = {
   [K in HabitFormField]: K extends 'days' ? readonly DaysOfWeek[] : string;
 };
-
-interface DayOption {
-  readonly value: DaysOfWeek;
-  readonly short: string;
-  readonly label: string;
-}
-
-interface DayPresetOption {
-  readonly value: DayPreset;
-  readonly label: string;
-  readonly frequencyLabel: string;
-  readonly days: readonly DaysOfWeek[];
-}
 
 const NO_HABIT_ID = GENERAL.ZERO;
 const HOUR_STRING_LENGTH = 5;
@@ -61,45 +42,6 @@ const INITIAL_FORM: Readonly<HabitFormValues> = {
   days: [],
   hour: GENERAL.EMPTY_STRING,
 };
-
-const DAY_OPTIONS: readonly DayOption[] = [
-  { value: DaysOfWeek.MONDAY, short: 'Mon', label: 'Monday' },
-  { value: DaysOfWeek.TUESDAY, short: 'Tue', label: 'Tuesday' },
-  { value: DaysOfWeek.WEDNESDAY, short: 'Wed', label: 'Wednesday' },
-  { value: DaysOfWeek.THURSDAY, short: 'Thu', label: 'Thursday' },
-  { value: DaysOfWeek.FRIDAY, short: 'Fri', label: 'Friday' },
-  { value: DaysOfWeek.SATURDAY, short: 'Sat', label: 'Saturday' },
-  { value: DaysOfWeek.SUNDAY, short: 'Sun', label: 'Sunday' },
-];
-
-const ALL_DAY_VALUES: readonly DaysOfWeek[] = DAY_OPTIONS.map(d => d.value);
-
-const DAY_PRESET_OPTIONS: readonly DayPresetOption[] = [
-  {
-    value: DAY_PRESETS.all,
-    label: 'Every day',
-    frequencyLabel: HABIT_FREQUENCIES.ALL_WEEK,
-    days: ALL_DAY_VALUES,
-  },
-  {
-    value: DAY_PRESETS.weekdays,
-    label: 'Weekdays',
-    frequencyLabel: HABIT_FREQUENCIES.WEEKDAYS,
-    days: [
-      DaysOfWeek.MONDAY,
-      DaysOfWeek.TUESDAY,
-      DaysOfWeek.WEDNESDAY,
-      DaysOfWeek.THURSDAY,
-      DaysOfWeek.FRIDAY,
-    ],
-  },
-  {
-    value: DAY_PRESETS.weekends,
-    label: 'Weekends',
-    frequencyLabel: HABIT_FREQUENCIES.WEEKEND,
-    days: [DaysOfWeek.SATURDAY, DaysOfWeek.SUNDAY],
-  },
-];
 
 const MODE_COPY: Record<FormMode, { readonly title: string; readonly subtitle: string }> = {
   [FORM_MODES.create]: { title: 'New Habit', subtitle: 'Build a consistent daily routine' },
@@ -113,10 +55,6 @@ function normalizeHour(raw?: string | null): string {
     return dateToDatetimeStr(new Date(raw));
   }
   return raw.slice(0, HOUR_STRING_LENGTH);
-}
-
-function matchesDaySet(selected: ReadonlySet<DaysOfWeek>, target: readonly DaysOfWeek[]): boolean {
-  return selected.size === target.length && target.every(day => selected.has(day));
 }
 
 @Component({
@@ -139,8 +77,8 @@ export class FormHabitComponent extends BaseForm<HabitFormValues> {
   private readonly router = inject(Router);
   private readonly habitState = inject(HabitState);
 
-  readonly dayOptions = DAY_OPTIONS;
-  readonly dayPresets = DAY_PRESET_OPTIONS;
+  readonly dayOptions = HABIT_DAY_OPTIONS;
+  readonly dayPresets = HABIT_DAY_PRESETS;
 
   readonly habitId = signal<number>(NO_HABIT_ID);
   readonly hourAllowed = signal<boolean>(false);
@@ -153,7 +91,7 @@ export class FormHabitComponent extends BaseForm<HabitFormValues> {
 
   readonly currentHabit = computed<HabitView | null>(() => {
     const id = this.habitId();
-    return id > NO_HABIT_ID ? (this.habitState.habits().find(h => h.id === id) ?? null) : null;
+    return id > NO_HABIT_ID ? (this.habitState.getHabitById(id) ?? null) : null;
   });
 
   readonly habitColor = computed<string>(() => {
@@ -166,10 +104,9 @@ export class FormHabitComponent extends BaseForm<HabitFormValues> {
     return new Set(activeDays);
   });
 
-  readonly activePreset = computed<DayPresetOption | null>(() => {
-    const selected = this.selectedDaysSet();
-    return DAY_PRESET_OPTIONS.find(preset => matchesDaySet(selected, preset.days)) ?? null;
-  });
+  readonly activePreset = computed<DayPresetOption | null>(
+    () => findDayPreset(this.selectedDaysSet())
+  );
 
   readonly frequencyLabel = computed<string | null>(
     () => this.activePreset()?.frequencyLabel ?? null
@@ -236,7 +173,7 @@ export class FormHabitComponent extends BaseForm<HabitFormValues> {
     }
     this.setFieldValue(
       this.fields.days,
-      ALL_DAY_VALUES.filter(d => nextSet.has(d))
+      ALL_HABIT_DAYS.filter(d => nextSet.has(d))
     );
   }
 
@@ -307,7 +244,7 @@ export class FormHabitComponent extends BaseForm<HabitFormValues> {
     this.showEditProgress.set(false);
 
     if (id > NO_HABIT_ID) {
-      const existingHabit = this.habitState.habits().find(h => h.id === id);
+      const existingHabit = this.habitState.getHabitById(id);
 
       if (!existingHabit) {
         this.resetForm();
@@ -321,7 +258,7 @@ export class FormHabitComponent extends BaseForm<HabitFormValues> {
       this.resetForm({
         name: existingHabit.name ?? GENERAL.EMPTY_STRING,
         description: existingHabit.description ?? GENERAL.EMPTY_STRING,
-        days: ALL_DAY_VALUES.filter(d => existingHabit.days?.includes(d)),
+        days: ALL_HABIT_DAYS.filter(d => existingHabit.days?.includes(d)),
         hour: existingHour,
       });
 

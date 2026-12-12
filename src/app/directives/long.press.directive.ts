@@ -1,5 +1,8 @@
 import { Directive, OnDestroy, input, output } from '@angular/core';
 
+const DEFAULT_PRESS_DURATION_MS = 450;
+const MOVE_CANCEL_THRESHOLD_PX = 10;
+
 @Directive({
   selector: '[appLongPress]',
   standalone: true,
@@ -12,7 +15,7 @@ import { Directive, OnDestroy, input, output } from '@angular/core';
   }
 })
 export class LongPressDirective implements OnDestroy {
-  readonly duration = input<number>(450);
+  readonly duration = input<number>(DEFAULT_PRESS_DURATION_MS);
   readonly shortClick = output<void>();
   readonly longPress = output<void>();
 
@@ -41,7 +44,7 @@ export class LongPressDirective implements OnDestroy {
 
     const moveX = Math.abs(event.clientX - this.startX);
     const moveY = Math.abs(event.clientY - this.startY);
-    if (moveX > 10 || moveY > 10) {
+    if (moveX > MOVE_CANCEL_THRESHOLD_PX || moveY > MOVE_CANCEL_THRESHOLD_PX) {
       this.cancel();
     }
   }

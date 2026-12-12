@@ -4,9 +4,10 @@ import { Router } from '@angular/router';
 import { Preferences } from '@capacitor/preferences';
 import { BehaviorSubject, finalize, firstValueFrom, Observable, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AUTH, ERRORS, GENERAL, HTTP_HEADERS, PATHS } from '../constants/constants';
+import { AUTH, GENERAL, HTTP_HEADERS, PATHS } from '../constants/constants';
 import { ModalActions } from '../enums/modal.actions.enum';
 import { LoginRequest } from '../models/dtos/auth.model';
+import { extractErrorMessage } from '../utils/helpers';
 import { JwtTokenService } from './jwt.token.service';
 import { ModalService } from './modal.service';
 
@@ -99,7 +100,7 @@ export class AuthService {
     await this.removeSession();
     this.modalService.dismissLoading();
 
-    const message = this.extractErrorMessage(error?.error);
+    const message = extractErrorMessage(error?.error) ?? GENERAL.EMPTY_STRING;
     const modalAction = message.includes(AUTH.TOKEN_EXPIRED)
       ? ModalActions.EXPIRED
       : ModalActions.ERROR_SESSION;
@@ -160,16 +161,5 @@ export class AuthService {
     return this.ngZone.run(() =>
       this.router.navigateByUrl(PATHS.LOGIN, { replaceUrl: true })
     );
-  }
-
-  private extractErrorMessage(body: unknown): string {
-    if (typeof body === 'string') return body;
-
-    if (typeof body === 'object' && body !== null && ERRORS.ERROR_KEY in body) {
-      const value = (body as Record<string, unknown>)[ERRORS.ERROR_KEY];
-      return typeof value === 'string' ? value : GENERAL.EMPTY_STRING;
-    }
-
-    return GENERAL.EMPTY_STRING;
   }
 }

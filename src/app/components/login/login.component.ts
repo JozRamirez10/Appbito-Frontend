@@ -11,6 +11,7 @@ import { FORM_LOGIN_MESSAGES, FORM_USER_MESSAGES, GENERAL, PATHS } from 'src/app
 import { ModalActions } from 'src/app/enums/modal.actions.enum';
 import { LoginRequest } from 'src/app/models/dtos/auth.model';
 import { AuthService } from 'src/app/services/auth.service';
+import { HabitState } from 'src/app/states/habit.state';
 import { UserState } from 'src/app/states/user.state';
 import { validateEmail, validateRequired } from 'src/app/utils/form.validators';
 
@@ -38,7 +39,9 @@ export class LoginComponent extends AuthForm<LoginRequest> {
 
   private readonly authService = inject(AuthService);
   private readonly userState = inject(UserState);
+  private readonly habitState = inject(HabitState);
   private readonly router = inject(Router);
+
 
   readonly signInPath = PATHS.SIGN_IN;
   readonly showPassword = signal<boolean>(false);
@@ -98,6 +101,7 @@ export class LoginComponent extends AuthForm<LoginRequest> {
   protected override enterOnView(): void {
     super.enterOnView();
     this.userState.clearUser();
+    this.habitState.clearHabits();
     this.authService.removeSession();
   }
 
