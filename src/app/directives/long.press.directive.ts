@@ -1,7 +1,10 @@
 import { Directive, OnDestroy, input, output } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 const DEFAULT_PRESS_DURATION_MS = 450;
 const MOVE_CANCEL_THRESHOLD_PX = 10;
+const PRIMARY_BUTTON = 0;
 
 @Directive({
   selector: '[appLongPress]',
@@ -11,11 +14,14 @@ const MOVE_CANCEL_THRESHOLD_PX = 10;
     '(pointermove)': 'onPointerMove($event)',
     '(pointerup)': 'onPointerUp()',
     '(pointercancel)': 'cancel()',
-    '(pointerleave)': 'cancel()'
-  }
+    '(pointerleave)': 'cancel()',
+  },
 })
 export class LongPressDirective implements OnDestroy {
   readonly duration = input<number>(DEFAULT_PRESS_DURATION_MS);
+  readonly haptic = input<boolean>(true);
+  readonly hapticStyle = input<ImpactStyle>(ImpactStyle.Medium);
+
   readonly shortClick = output<void>();
   readonly longPress = output<void>();
 
@@ -25,7 +31,7 @@ export class LongPressDirective implements OnDestroy {
   private startY = 0;
 
   protected onPointerDown(event: PointerEvent): void {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== PRIMARY_BUTTON) return;
 
     this.cancel();
     this.isLongPressTriggered = false;
@@ -35,6 +41,7 @@ export class LongPressDirective implements OnDestroy {
     this.timeoutId = setTimeout(() => {
       this.isLongPressTriggered = true;
       this.timeoutId = null;
+      this.triggerHaptic();
       this.longPress.emit();
     }, this.duration());
   }
@@ -67,5 +74,11 @@ export class LongPressDirective implements OnDestroy {
 
   ngOnDestroy(): void {
     this.cancel();
+  }
+
+  private triggerHaptic(): void {
+    if (!this.haptic() || !Capacitor.isNativePlatform()) return;
+
+    void Haptics.impact({ style: this.hapticStyle() }).catch(() => undefined);
   }
 }
