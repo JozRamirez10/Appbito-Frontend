@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { IonIcon, IonModal, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { chevronBackOutline, chevronForwardOutline, cloudOfflineOutline, refreshOutline } from 'ionicons/icons';
-import { CALENDAR } from 'src/app/constants/constants';
+import { CALENDAR, GENERAL } from 'src/app/constants/constants';
 import { LongPressDirective } from 'src/app/directives/long.press.directive';
 import { MonthStatus } from 'src/app/enums/month.status.enum';
 import { HabitProgress } from 'src/app/models/dtos/habit.progress.model';
@@ -10,7 +10,7 @@ import { HabitView } from 'src/app/models/views/habit.view';
 import { HabitProgressActionService } from 'src/app/services/habit.progress.action.service';
 import { HabitState } from 'src/app/states/habit.state';
 import { getHabitColor } from 'src/app/utils/habit.colors';
-import { formatDateToString, getMonthlyRanges, getTwoMonthlyRangesForDate } from 'src/app/utils/helpers';
+import { formatDateToString, getMondayDayIndex, getMonthlyRanges, getTwoMonthlyRangesForDate } from 'src/app/utils/helpers';
 import { DetailHabitProgressComponent } from '../detail.habit.progress/detail.habit.progress.component';
 
 interface CalendarCell {
@@ -25,11 +25,7 @@ interface CalendarCell {
   readonly title: string;
 }
 
-interface DayProgressSummary {
-  done: number;
-  hasNote: boolean;
-}
-
+const DAYS_IN_WEEK = 7;
 const EMPTY_PROGRESS: HabitProgress[] = [];
 
 function createEmptyCell(key: string): CalendarCell {
@@ -42,7 +38,7 @@ function createEmptyCell(key: string): CalendarCell {
     isToday: false,
     isFuture: false,
     isInteractive: false,
-    title: '',
+    title: GENERAL.EMPTY_STRING,
   };
 }
 
@@ -54,7 +50,7 @@ function buildCellTitle(done: number, note: boolean, canEdit: boolean): string {
 
   if (done > 0 && note) return `${done}x completed · View note`;
   if (done > 0) return `${done}x completed`;
-  return note ? 'View note' : '';
+  return note ? 'View note' : GENERAL.EMPTY_STRING;
 }
 
 @Component({
@@ -81,10 +77,9 @@ export class CalendarProgressComponent {
 
   readonly habitColor = computed<string>(() => getHabitColor(this.habitId()));
 
-  private readonly habit = computed<HabitView | undefined>(() => {
-    const id = this.habitId();
-    return this.habitState.habits().find(h => h.id === id);
-  });
+  private readonly habit = computed<HabitView | undefined>(
+    () => this.habitState.getHabitById(this.habitId())
+  );
 
   readonly habitProgress = computed<HabitProgress[]>(() => this.habit()?.progress ?? EMPTY_PROGRESS);
 
@@ -111,35 +106,15 @@ export class CalendarProgressComponent {
   readonly isLoading = computed<boolean>(() => this.currentMonthStatus() === MonthStatus.LOADING);
   readonly hasError = computed<boolean>(() => this.currentMonthStatus() === MonthStatus.ERROR);
 
-  private readonly progressByDate = computed<ReadonlyMap<string, DayProgressSummary>>(() => {
-    const map = new Map<string, DayProgressSummary>();
-
-    for (const entry of this.habitProgress()) {
-      const done = entry.timesPerformed >= 1 ? entry.timesPerformed : 0;
-      const note = Boolean(entry.note?.length);
-      const existing = map.get(entry.date);
-
-      if (existing) {
-        if (existing.done === 0 && done > 0) existing.done = done;
-        if (note) existing.hasNote = true;
-      } else {
-        map.set(entry.date, { done, hasNote: note });
-      }
-    }
-
-    return map;
-  });
-
   readonly calendarCells = computed<readonly CalendarCell[]>(() => {
     const date = this.currentDate();
     const year = date.getFullYear();
     const month = date.getMonth();
     const canEdit = this.edit();
-    const progressMap = this.progressByDate();
+    const currentHabit = this.habit();
 
-    const firstDayOfMonth = new Date(year, month, 1).getDay();
+    const leadingEmpty = getMondayDayIndex(new Date(year, month, 1));
     const totalDays = new Date(year, month + 1, 0).getDate();
-    const leadingEmpty = (firstDayOfMonth + 6) % 7;
 
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -154,10 +129,9 @@ export class CalendarProgressComponent {
       const dayDate = new Date(year, month, dayNum);
       const dayTime = dayDate.getTime();
       const dateKey = formatDateToString(dayDate);
-      const summary = progressMap.get(dateKey);
 
-      const done = summary?.done ?? 0;
-      const note = summary?.hasNote ?? false;
+      const done = currentHabit ? this.progressAction.getTimesPerformed(currentHabit, dateKey) : 0;
+      const note = currentHabit ? this.progressAction.hasNote(currentHabit, dateKey) : false;
 
       cells.push({
         key: dateKey,
@@ -172,7 +146,7 @@ export class CalendarProgressComponent {
       });
     }
 
-    const trailingEmpty = (7 - (cells.length % 7)) % 7;
+    const trailingEmpty = (DAYS_IN_WEEK - (cells.length % DAYS_IN_WEEK)) % DAYS_IN_WEEK;
     for (let i = 0; i < trailingEmpty; i++) {
       cells.push(createEmptyCell(`trail-${year}-${month}-${i}`));
     }

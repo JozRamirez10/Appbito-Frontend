@@ -84,7 +84,7 @@ export class HabitProgressActionService {
   }
 
   private getKey(habitId: number, dateStr: string): string {
-    return `${habitId}-${dateStr}`;
+    return `${habitId}${GENERAL.HYPEN}${dateStr}`;
   }
 
   private setOptimistic(key: string, times: number): void {

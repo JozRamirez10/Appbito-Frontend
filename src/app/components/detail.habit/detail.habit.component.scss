@@ -82,33 +82,6 @@
   font-size: 11px;
 }
 
-.meta-chip,
-.day-chip {
-  --chip-accent: var(--card-accent);
-  border: 1px solid color-mix(in srgb, var(--chip-accent) 24%, var(--app-border-strong));
-  background: color-mix(in srgb, var(--chip-accent) 7%, var(--app-surface-header));
-  color: var(--app-text-secondary);
-}
-
-.meta-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.1875rem 0.5rem;
-  border-radius: 0.4rem;
-  font-weight: 500;
-
-  ion-icon {
-    font-size: 12px;
-    color: var(--chip-accent);
-    opacity: 0.85;
-  }
-
-  &.is-time {
-    --chip-accent: var(--app-note);
-  }
-}
-
 .meta-days {
   display: flex;
   flex-wrap: wrap;
@@ -118,6 +91,9 @@
 .day-chip {
   padding: 0.15rem 0.4rem;
   border-radius: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 24%, var(--app-border-strong));
+  background: color-mix(in srgb, var(--card-accent) 7%, var(--app-surface-header));
+  color: var(--app-text-secondary);
   font-size: 10px;
   font-weight: 600;
 }

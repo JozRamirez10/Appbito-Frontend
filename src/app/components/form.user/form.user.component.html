@@ -30,7 +30,7 @@
           <p class="app-subtitle">Start tracking your daily habits</p>
         </div>
 
-        <nav class="app-nav" aria-hidden="true"></nav>
+        <div class="app-nav" aria-hidden="true"></div>
       </div>
     </header>
 
@@ -170,7 +170,7 @@
           </div>
 
           <!-- Security Divider -->
-          <div class="form-divider" aria-hidden="true"></div>
+          <div class="app-divider" aria-hidden="true"></div>
 
           <!-- Password & Confirm Password -->
           <div class="app-form-row">
@@ -214,7 +214,7 @@
                 <span class="app-field-error" role="alert">{{ fieldErr.password }}</span>
               } @else {
                 @let passValid = isPasswordValidLength();
-                <span class="field-hint" [class.is-valid]="passValid">
+                <span class="app-field-hint" [class.is-met]="passValid">
                   @if (passValid) {
                     <ion-icon name="checkmark-circle"></ion-icon>
                   }
@@ -262,7 +262,7 @@
               @if (fieldErr.confirmPassword) {
                 <span class="app-field-error" role="alert">{{ fieldErr.confirmPassword }}</span>
               } @else if (isPasswordConfirmed()) {
-                <span class="field-hint is-valid">
+                <span class="app-field-hint is-met">
                   <ion-icon name="checkmark-circle"></ion-icon>
                   <span>Passwords match</span>
                 </span>

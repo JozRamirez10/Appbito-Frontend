@@ -3,9 +3,9 @@
 @let times = timesPerformed();
 @let submitting = isSubmitting();
 
-<div class="progress-modal" [style.--habit-color]="habitColor()">
+<div class="app-modal-sheet" [style.--habit-color]="habitColor()">
   <!-- Header -->
-  <header class="modal-header">
+  <header class="app-modal-header progress-modal-header">
     <div class="sheet-handle" aria-hidden="true"></div>
 
     <div class="modal-header-row">
@@ -36,7 +36,7 @@
 
   <!-- Body -->
   <form class="modal-form" (submit)="onSubmit($event)">
-    <div class="modal-body">
+    <div class="app-modal-body progress-modal-body">
       @if (isEdit) {
         <!-- Completions Stepper -->
         <div class="field-group">
@@ -123,7 +123,7 @@
 
     <!-- Footer Actions -->
     @if (isEdit) {
-      <footer class="modal-footer">
+      <footer class="app-modal-footer progress-modal-footer">
         @if (progressId()) {
           <button
             type="button"

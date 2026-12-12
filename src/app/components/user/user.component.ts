@@ -4,7 +4,7 @@ import { IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent, IonRo
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, arrowBackOutline, cameraOutline, checkmarkOutline, closeOutline, cloudUploadOutline, createOutline, lockClosedOutline, mailOutline, personOutline, trashOutline } from 'ionicons/icons';
 import { UserViewRefresh } from 'src/app/classes/refresh/user.view.refresh';
-import { APP, ASSETS, ERRORS, VIEWS } from 'src/app/constants/constants';
+import { APP, ASSETS, ERRORS, GENERAL, PATHS } from 'src/app/constants/constants';
 import { formatFileSize } from 'src/app/utils/helpers';
 import { UserFormDataComponent } from '../user.form.data/user.form.data.component';
 import { UserFormDeleteComponent } from '../user.form.delete/user.form.delete.component';
@@ -83,7 +83,7 @@ export class UserComponent extends UserViewRefresh {
 
   readonly tabs = TAB_OPTIONS;
   readonly tabIds = USER_TABS;
-  readonly backRoute = `/${VIEWS.DAILY_HABITS}`;
+  readonly backRoute = PATHS.DAILY_HABITS;
   readonly acceptedImageTypes = APP.ALLOWED_IMAGE_TYPES.join(',');
   readonly maxImageSizeMb = APP.MAX_IMAGE_SIZE_MB;
 
@@ -139,7 +139,7 @@ export class UserComponent extends UserViewRefresh {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    input.value = '';
+    input.value = GENERAL.EMPTY_STRING;
 
     if (!file) {
       this.setFileError(ERRORS.NO_FILE_SELECTED_ERROR);

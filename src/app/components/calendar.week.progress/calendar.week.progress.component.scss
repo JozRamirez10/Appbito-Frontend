@@ -1,3 +1,7 @@
+:host {
+  display: block;
+}
+
 .week-calendar,
 .week-rows {
   display: flex;
@@ -6,11 +10,12 @@
 
 .week-calendar { gap: 0.625rem; }
 
-.week-title-group,
 .habit-cell {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
+  padding-block: 0.5rem;
 }
 
 .week-grid-cols {
@@ -47,7 +52,6 @@
 }
 
 .day-pulse { margin-top: 0.2rem; height: 2px; max-width: 2rem; }
-.habit-cell { min-width: 0; padding-block: 0.5rem; }
 .habit-name { font-size: 13px; }
 
 .total-cell,
@@ -82,7 +86,7 @@
   color: var(--app-text-bright);
   cursor: pointer;
   user-select: none;
-  transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
 
   &:hover { border-color: var(--app-border-hover); background: rgba(255, 255, 255, 0.1); }
   &:active { transform: scale(0.94); }
@@ -99,8 +103,8 @@
 
     &.is-today {
       border-color: var(--cell-color);
-      background: color-mix(in srgb, var(--cell-color) 62%, #000);
-      &:hover { background: color-mix(in srgb, var(--cell-color) 80%, #000); }
+      background: color-mix(in srgb, var(--cell-color) 62%, var(--app-bg));
+      &:hover { background: color-mix(in srgb, var(--cell-color) 80%, var(--app-bg)); }
     }
   }
 

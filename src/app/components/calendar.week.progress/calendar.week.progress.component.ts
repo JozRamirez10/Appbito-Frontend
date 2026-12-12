@@ -8,7 +8,7 @@ import { HabitView } from 'src/app/models/views/habit.view';
 import { HabitProgressActionService } from 'src/app/services/habit.progress.action.service';
 import { HabitState } from 'src/app/states/habit.state';
 import { getHabitColor } from 'src/app/utils/habit.colors';
-import { formatDateToString, getMonthlyRanges, isToday } from 'src/app/utils/helpers';
+import { formatDateToString, getMondayDayIndex, getMonthlyRanges, isToday } from 'src/app/utils/helpers';
 
 export interface WeekDayInfo {
   date: Date;
@@ -35,11 +35,11 @@ export class CalendarWeekProgressComponent {
   readonly weekdays = CALENDAR.WEEKDAYS;
   readonly getHabitColor = getHabitColor;
 
-  currentDay = signal<Date>(new Date());
+  readonly currentDay = signal<Date>(new Date());
 
-  weekDays = computed<WeekDayInfo[]>(() => {
+  readonly weekDays = computed<WeekDayInfo[]>(() => {
     const current = this.currentDay();
-    const startOffset = (current.getDay() + 6) % 7;
+    const startOffset = getMondayDayIndex(current);
     const startOfWeek = new Date(current);
     startOfWeek.setDate(current.getDate() - startOffset);
 
@@ -63,7 +63,7 @@ export class CalendarWeekProgressComponent {
     });
   });
 
-  isCurrentWeek = computed<boolean>(() => this.weekDays().some(day => day.isToday));
+  readonly isCurrentWeek = computed<boolean>(() => this.weekDays().some(day => day.isToday));
 
   readonly openDetail = output<{ habit: HabitView; date: Date }>();
 

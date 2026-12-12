@@ -163,8 +163,8 @@
     @let file = selectedFile();
     @let fileErr = fileError();
 
-    <div class="modal-sheet">
-      <header class="modal-header">
+    <div class="app-modal-sheet">
+      <header class="app-modal-header">
         <div class="app-card-heading">
           <ion-icon name="camera-outline" class="app-card-icon"></ion-icon>
           <h2 class="app-card-title">Profile Photo</h2>
@@ -181,7 +181,7 @@
         </button>
       </header>
 
-      <div class="modal-body">
+      <div class="app-modal-body">
         <div class="modal-preview-wrap">
           <img
             [src]="previewUrl() ?? avatarSrc"
@@ -229,7 +229,7 @@
         }
       </div>
 
-      <footer class="modal-footer">
+      <footer class="app-modal-footer photo-modal-footer">
         <button
           type="button"
           class="btn-secondary"

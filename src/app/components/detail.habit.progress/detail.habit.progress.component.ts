@@ -36,8 +36,8 @@ export class DetailHabitProgressComponent implements OnInit {
 
   private formattedDate: string = GENERAL.EMPTY_STRING;
 
-  readonly habitName = computed<string>(() =>
-    this.habitState.habits().find(h => h.id === this.habitId())?.name ?? DEFAULT_TITLE
+  readonly habitName = computed<string>(
+    () => this.habitState.getHabitById(this.habitId())?.name ?? DEFAULT_TITLE
   );
   readonly habitColor = computed<string>(() => getHabitColor(this.habitId()));
 

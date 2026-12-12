@@ -9,7 +9,7 @@ import { LongPressDirective } from 'src/app/directives/long.press.directive';
 import { DaysOfWeek } from 'src/app/enums/days.enum';
 import { HabitView } from 'src/app/models/views/habit.view';
 import { HabitProgressActionService } from 'src/app/services/habit.progress.action.service';
-import { formatDateToString, getDayOfWeek, getTwoMonthlyRangesForDate, todayToString } from '../../utils/helpers';
+import { formatDateToString, getDayOfWeek, todayToString } from '../../utils/helpers';
 import { CalendarWeekProgressComponent } from '../calendar.week.progress/calendar.week.progress.component';
 import { ChartMonthProgressComponent } from '../chart.month.progress/chart.month.progress.component';
 import { DetailHabitProgressComponent } from '../detail.habit.progress/detail.habit.progress.component';
@@ -41,13 +41,13 @@ export class DailyHabitsComponent extends HabitViewRefresh {
 
   private readonly progressAction = inject(HabitProgressActionService);
 
-  todayDate = signal<Date>(new Date());
-  todayStr = computed(() => formatDateToString(this.todayDate()));
-  todayNameOfWeek = signal<DaysOfWeek>(getDayOfWeek());
+  readonly todayDate = signal<Date>(new Date());
+  readonly todayStr = computed(() => formatDateToString(this.todayDate()));
+  readonly todayNameOfWeek = signal<DaysOfWeek>(getDayOfWeek());
 
   readonly habits = this.habitState.habits;
 
-  dailyHabits = computed(() => {
+  readonly dailyHabits = computed(() => {
     const today = this.todayStr();
     return this.habits()
       .filter(habit => habit.days.includes(this.todayNameOfWeek()))
@@ -57,24 +57,24 @@ export class DailyHabitsComponent extends HabitViewRefresh {
       );
   });
 
-  completedCount = computed(() => {
+  readonly completedCount = computed(() => {
     const today = this.todayStr();
     return this.dailyHabits().filter(habit => this.progressAction.isCompleted(habit, today)).length;
   });
 
-  completionPercentage = computed(() => {
+  readonly completionPercentage = computed(() => {
     const total = this.dailyHabits().length;
     return total === 0 ? 0 : Math.round((this.completedCount() / total) * 100);
   });
 
-  isAllCompleted = computed(() => {
+  readonly isAllCompleted = computed(() => {
     const total = this.dailyHabits().length;
     return total > 0 && this.completedCount() === total;
   });
 
-  isOpen = signal<boolean>(false);
-  selectedHabit = signal<HabitView | null>(null);
-  selectedDate = signal<Date>(new Date());
+  readonly isOpen = signal<boolean>(false);
+  readonly selectedHabit = signal<HabitView | null>(null);
+  readonly selectedDate = signal<Date>(new Date());
 
   constructor() {
     super();
@@ -95,9 +95,7 @@ export class DailyHabitsComponent extends HabitViewRefresh {
   override loadData(): void {
     this.todayDate.set(new Date());
     this.todayNameOfWeek.set(getDayOfWeek());
-
-    const ranges = getTwoMonthlyRangesForDate(this.todayDate());
-    this.habitState.loadHabitsWithProgress(ranges.start, ranges.end);
+    super.loadData();
   }
 
   getTimesPerformed(habit: HabitView): number {

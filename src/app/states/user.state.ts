@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, finalize, map, Observable, of, switchMap, tap } from 'rxjs';
-import { GENERAL, VIEWS } from 'src/app/constants/constants';
+import { GENERAL, PATHS } from 'src/app/constants/constants';
 import { ModalActions } from 'src/app/enums/modal.actions.enum';
 import { DeleteUserRequest, UpdatePasswordRequest, UpdateUserRequest, User } from 'src/app/models/dtos/user.model';
 import { ModalService } from 'src/app/services/modal.service';
@@ -37,13 +37,13 @@ export class UserState {
       error: (err: HttpErrorResponse) => {
         notifyError(err, ModalActions.ERROR_USER_LOADING, this.modalService);
         if (hasNotErrorInterceptors(err)) {
-          this.router.navigate([`/${VIEWS.DAILY_HABITS}`]);
+          this.router.navigate([PATHS.DAILY_HABITS]);
         }
       },
     });
   }
 
-  updateProfileData(payload: UpdateUserRequest) {
+  updateProfileData(payload: UpdateUserRequest): Observable<User> {
     return this.userService.updateMe(payload).pipe(
       tap(updatedUser => {
         const currentImage = this.user()?.image;
@@ -76,13 +76,13 @@ export class UserState {
     });
   }
 
-  updatePassword(payload: UpdatePasswordRequest) {
+  updatePassword(payload: UpdatePasswordRequest): Observable<void> {
     return this.userService.updatePassword(payload).pipe(
       catchAndNotify(ModalActions.ERROR_SAVE, this.modalService, true)
     );
   }
 
-  deleteAccount(payload: DeleteUserRequest) {
+  deleteAccount(payload: DeleteUserRequest): Observable<void> {
     return this.userService.deleteWithPassword(payload).pipe(
       catchAndNotify(ModalActions.ERROR_DELETE, this.modalService, true)
     );

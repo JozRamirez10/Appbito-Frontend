@@ -19,6 +19,10 @@ export const VIEWS = {
 
 export const PATHS = {
     LOGIN: `/${VIEWS.LOGIN}`,
+    SIGN_IN: `/${VIEWS.SIGN_IN}`,
+    DAILY_HABITS: `/${VIEWS.DAILY_HABITS}`,
+    LIST_HABITS: `/${VIEWS.LIST_HABITS}`,
+    HABIT: `/${VIEWS.HABIT}`,
     LOGOUT: '/logout',
     AUTH: '/auth',
     REFRESH: '/refresh',
