@@ -1,4 +1,4 @@
-FROM --platform=linux/arm64/v8 node:22.14.0-alpine3.21 AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -10,7 +10,7 @@ COPY . .
 
 RUN npm run build -- --configuration=production
 
-FROM --platform=linux/arm64/v8 nginx:stable-alpine
+FROM nginx:stable-alpine
 
 COPY --from=builder /app/www /usr/share/nginx/html
 
