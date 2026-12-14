@@ -1,22 +1,24 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-
-import { getTwoMonthlyRangesForDate } from 'src/app/utils/helpers';
-
-import { IonButton, IonCard, IonCardContent, IonCardHeader, IonCol, IonContent, IonIcon, IonList, IonRefresher, IonRefresherContent, IonRow } from "@ionic/angular/standalone";
+import { IonContent, IonIcon, IonRefresher, IonRefresherContent, IonRouterLink, IonSpinner } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { addSharp, closeSharp } from 'ionicons/icons';
-import { HabitViewRefresh } from 'src/app/classes/habit.view.refresh';
-import { DetailHabitComponent } from "../detail.habit/detail.habit.component";
+import { addOutline, arrowBackOutline, listOutline } from 'ionicons/icons';
+import { HabitViewRefresh } from 'src/app/classes/refresh/habit.view.refresh';
+import { DetailHabitComponent } from 'src/app/components/detail.habit/detail.habit.component';
 
 @Component({
   selector: 'app-list-habits',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IonRefresher, IonRefresherContent,
-    IonList, IonCardContent, IonIcon, IonCol, IonRow, IonCardHeader, IonCard, IonContent, IonButton,
+    IonContent,
+    IonIcon,
+    IonRefresher,
+    IonRefresherContent,
+    IonSpinner,
     RouterLink,
-    DetailHabitComponent
+    IonRouterLink,
+    DetailHabitComponent,
   ],
   templateUrl: './list.habits.component.html',
   styleUrls: ['./list.habits.component.scss'],
@@ -28,11 +30,11 @@ export class ListHabitsComponent extends HabitViewRefresh {
 
   constructor() {
     super();
-    addIcons({ closeSharp, addSharp });
-  }
+    addIcons({ arrowBackOutline, addOutline, listOutline });
 
-  override loadData(): void {
-    const ranges = getTwoMonthlyRangesForDate(new Date());
-    this.habitState.loadHabitsWithProgress(ranges.start, ranges.end);
+    effect(() => {
+      const currentHabits = this.habits();
+      untracked(() => this.habitState.loadMissingStreaks(currentHabits));
+    });
   }
 }

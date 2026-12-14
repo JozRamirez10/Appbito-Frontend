@@ -1,27 +1,23 @@
-import { CommonModule } from '@angular/common';
-import { Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-
-import { HabitView } from 'src/app/models/views/habit.view';
-import { HabitState } from 'src/app/states/habit.state';
-import { ProgressHabitComponent } from "../progress.habit/progress.habit.component";
-
-import { IonButton, IonCard, IonCardContent, IonCol, IonIcon, IonItem, IonLabel, IonList, IonRow, IonText } from "@ionic/angular/standalone";
+import { IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { calendarClear, calendarClearOutline, createSharp, trashSharp } from 'ionicons/icons';
-import { HABIT_FREQUENCIES } from 'src/app/constants/constants';
-import { DaysOfWeek } from 'src/app/enums/days.enum';
+import { calendar, calendarOutline, createOutline, flame, repeatOutline, timeOutline, trashOutline } from 'ionicons/icons';
+import { CalendarProgressComponent } from 'src/app/components/calendar.progress/calendar.progress.component';
+import { HabitView } from 'src/app/models/views/habit.view';
 import { ModalService } from 'src/app/services/modal.service';
+import { HabitState } from 'src/app/states/habit.state';
+import { getHabitColor } from 'src/app/utils/habit.colors';
+import { FrequencyInfo, resolveHabitFrequency } from 'src/app/utils/habit.schedule';
 
 @Component({
   selector: 'app-detail-habit',
   standalone: true,
-  imports: [
-    IonLabel, IonItem, IonList, IonButton, IonText, IonCol, IonRow, IonIcon, IonCardContent, IonCard,
-    CommonModule,
-    RouterLink,
-    ProgressHabitComponent
-],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IonIcon, RouterLink, CalendarProgressComponent],
+  host: {
+    '[class.is-expanded]': 'viewProgress()',
+  },
   templateUrl: './detail.habit.component.html',
   styleUrls: ['./detail.habit.component.scss'],
 })
@@ -30,52 +26,31 @@ export class DetailHabitComponent {
   private readonly habitState = inject(HabitState);
   private readonly modalService = inject(ModalService);
 
-  public viewProgress : boolean = false;
+  readonly habit = input.required<HabitView>();
+  readonly viewProgress = signal<boolean>(false);
 
-  @Input({required : true}) habit! : HabitView;
+  private readonly habitDays = computed(() => this.habit().days);
+
+  readonly habitColor = computed<string>(() => getHabitColor(this.habit().id));
+  readonly frequency = computed<FrequencyInfo>(() => resolveHabitFrequency(this.habitDays()));
 
   constructor() {
-    addIcons({
-      calendarClear,
-      calendarClearOutline,
-      createSharp,
-      trashSharp
+    addIcons({ calendar, calendarOutline, createOutline, trashOutline, timeOutline, repeatOutline, 
+      flame
     });
   }
 
-  buttonViewProgress() : void{
-    this.viewProgress = !this.viewProgress;
+  toggleProgress(): void {
+    this.viewProgress.update(open => !open);
   }
 
-  async remove(id : number) : Promise<void> {
-
+  async remove(): Promise<void> {
+    const id = this.habit().id;
     if (!id) return;
 
     const isConfirmed = await this.modalService.confirmDelete();
-
     if (isConfirmed) {
       this.habitState.deleteHabit(id);
     }
-  }
-
-  get formattedDays() : string | string[] {
-
-    if (!this.habit.days) return [];
-
-    const daysArray = Array.isArray(this.habit.days)
-      ? this.habit.days
-      : Array.from(this.habit.days) as string[];
-
-    const totalDays = daysArray.length;
-
-    if (totalDays === 7) return HABIT_FREQUENCIES.ALL_WEEK;
-
-    const hasSat = daysArray.includes(DaysOfWeek.SATURDAY);
-    const hasSun = daysArray.includes(DaysOfWeek.SUNDAY);
-
-    if (totalDays === 5 && !hasSat && !hasSun) return HABIT_FREQUENCIES.WEEKDAYS;
-    if (totalDays === 2 && hasSat && hasSun) return HABIT_FREQUENCIES.WEEKEND;
-
-    return daysArray;
   }
 }

@@ -1,63 +1,96 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { IonButton, IonInput, IonList, IonRow, IonText } from "@ionic/angular/standalone";
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { IonIcon } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { alertCircleOutline, checkmarkCircle, eyeOffOutline, eyeOutline, keyOutline, lockClosedOutline, trashOutline, warningOutline } from 'ionicons/icons';
 import { finalize } from 'rxjs';
-import { BaseForm } from 'src/app/classes/base.form';
+import { BaseForm, createPasswordVisibility, FieldErrors, FormField } from 'src/app/classes/form/base.form';
+import { FORM_USER_MESSAGES, GENERAL } from 'src/app/constants/constants';
 import { ModalActions } from 'src/app/enums/modal.actions.enum';
 import { DeleteUserRequest } from 'src/app/models/dtos/user.model';
 import { AuthService } from 'src/app/services/auth.service';
-import { ModalService } from 'src/app/services/modal.service';
 import { UserState } from 'src/app/states/user.state';
+import { validateConfirmPassword, validateRequired } from 'src/app/utils/form.validators';
 
-interface DeleteForm extends DeleteUserRequest {
-  confirmPassword : string;
+interface DeleteFormValues extends DeleteUserRequest {
+  confirmPassword: string;
 }
+
+const INITIAL_FORM: Readonly<DeleteFormValues> = {
+  password: GENERAL.EMPTY_STRING,
+  confirmPassword: GENERAL.EMPTY_STRING,
+};
 
 @Component({
   selector: 'app-user-form-delete',
   standalone: true,
-  imports: [
-    IonButton, IonRow, IonList, IonText, IonInput,
-    FormsModule,
-  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IonIcon],
   templateUrl: './user.form.delete.component.html',
   styleUrls: ['./user.form.delete.component.scss'],
 })
-export class UserFormDeleteComponent extends BaseForm {
+export class UserFormDeleteComponent extends BaseForm<DeleteFormValues> {
 
-  readonly userState = inject(UserState);
+  private readonly userState = inject(UserState);
   private readonly authService = inject(AuthService);
-  private readonly modalService = inject(ModalService);
 
-  deleteData = signal<DeleteForm>({} as DeleteForm);
+  private readonly visibility = createPasswordVisibility(this.fieldKeys);
+  readonly visibleFields = this.visibility.state;
+  readonly toggleVisibility = this.visibility.toggle;
 
-  passwordsMatch = signal<boolean>(true);
+  private isConfirming = false;
 
-  async onSubmit() : Promise<void> {
+  protected readonly validationErrors = computed<FieldErrors<DeleteFormValues>>(() => {
+    const { password, confirmPassword } = this.form();
 
-    const data = this.deleteData();
+    return {
+      password: validateRequired(password, FORM_USER_MESSAGES.PASSWORD_REQUIRED, false),
+      confirmPassword: validateConfirmPassword(password, confirmPassword),
+    };
+  });
 
-    this.clearErrors();
-    this.passwordsMatch.set(true);
+  readonly isPasswordConfirmed = computed<boolean>(() => {
+    const { password, confirmPassword } = this.form();
+    return Boolean(password) && confirmPassword === password;
+  });
 
-    if (!data.password || !data.confirmPassword) {
-      return;
-    }
+  constructor() {
+    super(INITIAL_FORM);
+    addIcons({ alertCircleOutline, checkmarkCircle, eyeOffOutline, eyeOutline, keyOutline, 
+      lockClosedOutline, trashOutline, warningOutline
+    });
+  }
 
-    if (data.password !== data.confirmPassword) {
-      this.passwordsMatch.set(false);
-      return;
-    }
+  async onSubmit(event?: Event): Promise<void> {
+    event?.preventDefault();
+    if (this.isConfirming || !this.prepareSubmit()) return;
 
-    const isConfirmed = await this.modalService.confirmDelete();
-
-    if (isConfirmed) {
-      this.executeDelete(data.password);
+    this.isConfirming = true;
+    try {
+      const isConfirmed = await this.modalService.confirmDelete();
+      if (isConfirmed) {
+        this.executeDelete(this.form().password);
+      }
+    } finally {
+      this.isConfirming = false;
     }
   }
 
-  private executeDelete(password : string) : void {
+  protected override resolveFieldError(
+    field: FormField<DeleteFormValues>,
+    validationError: string | null,
+    backendError?: string
+  ): string | null {
+    if (field === this.fields.confirmPassword) {
+      const { password, confirmPassword } = this.form();
+      return this.resolveConfirmError(validationError, password, confirmPassword, field);
+    }
+
+    return super.resolveFieldError(field, validationError, backendError);
+  }
+
+  private executeDelete(password: string): void {
+    this.isSubmitting.set(true);
     this.modalService.showModal(ModalActions.LOADING);
 
     this.userState.deleteAccount({ password }).pipe(
@@ -67,9 +100,10 @@ export class UserFormDeleteComponent extends BaseForm {
         await this.modalService.showModal(ModalActions.USER_REMOVED);
         this.authService.logout();
       },
-      error: (err : HttpErrorResponse) => {
+      error: (err: HttpErrorResponse) => {
+        this.isSubmitting.set(false);
         this.handleFormError(err);
-      }
+      },
     });
   }
 }

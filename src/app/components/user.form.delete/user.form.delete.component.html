@@ -1,57 +1,133 @@
-<div class="ion-margin">
-  <ion-list class="ion-padding-horizontal">
+@let values = form();
+@let fieldErr = fieldErrors();
+@let visible = visibleFields();
+@let submitting = isSubmitting();
 
-    <ion-row class="ion-margin-bottom">
-      <ion-input
-        type="password"
-        label="Current Password"
-        label-placement="floating"
-        fill="outline"
-        [(ngModel)]="deleteData().password"
-        name="password"
-        #password="ngModel"
-        required
-        errorText="Password is required"
+<form class="app-form" (submit)="onSubmit($event)" novalidate>
+  <!-- Danger Warning -->
+  <div class="danger-banner" role="note">
+    <span class="danger-banner-icon" aria-hidden="true">
+      <ion-icon name="warning-outline"></ion-icon>
+    </span>
+
+    <div class="danger-banner-body">
+      <h3 class="danger-banner-title">This action cannot be undone</h3>
+      <p class="danger-banner-desc">
+        All your habits, streaks, notes, and profile data will be permanently erased. Enter your password twice to confirm.
+      </p>
+    </div>
+  </div>
+
+  @if (generalError(); as generalErr) {
+    <div class="app-form-alert" role="alert">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <span>{{ generalErr }}</span>
+    </div>
+  }
+
+  <!-- Password & Confirm Password -->
+  <div class="app-form-row">
+    <div class="app-form-field">
+      <label for="delete-password" class="app-field-label">
+        <ion-icon name="key-outline"></ion-icon>
+        <span>Current Password</span>
+        <span class="app-req-mark" aria-hidden="true">*</span>
+      </label>
+
+      <div class="app-input-wrap">
+        <input
+          id="delete-password"
+          [type]="visible.password ? 'text' : 'password'"
+          class="app-input"
+          [class.is-invalid]="fieldErr.password"
+          [attr.aria-invalid]="fieldErr.password ? 'true' : null"
+          [attr.aria-describedby]="fieldErr.password ? 'delete-password-error' : null"
+          placeholder="Enter current password"
+          autocomplete="current-password"
+          [value]="values.password"
+          [disabled]="submitting"
+          (input)="onInput(fields.password, $event)"
+          (blur)="markTouched(fields.password)"
+          required
+        />
+
+        <button
+          type="button"
+          class="app-input-action"
+          [title]="visible.password ? 'Hide password' : 'Show password'"
+          [attr.aria-label]="visible.password ? 'Hide current password' : 'Show current password'"
+          [attr.aria-pressed]="visible.password"
+          [disabled]="submitting"
+          (click)="toggleVisibility(fields.password)"
         >
-      </ion-input>
+          <ion-icon [name]="visible.password ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+        </button>
+      </div>
 
-      @if (errors()['password']) {
-        <ion-text class="ion-margin-start" color="danger">
-          <small>{{ errors()['password'] }}</small>
-        </ion-text>
-      } @else if(errors()['error']) {
-        <ion-text class="ion-margin-start" color="danger">
-          <small>{{ errors()['error'] }}</small>
-        </ion-text>
+      @if (fieldErr.password) {
+        <span id="delete-password-error" class="app-field-error" role="alert">{{ fieldErr.password }}</span>
       }
-    </ion-row>
+    </div>
 
-    <ion-row class="ion-margin-bottom">
-      <ion-input
-        type="password"
-        label="Confirm Password"
-        label-placement="floating"
-        fill="outline"
-        [(ngModel)]="deleteData().confirmPassword"
-        name="confirmPassword"
-        #confirmPassword="ngModel"
-        required
-        errorText="Must not be empty"
+    <div class="app-form-field">
+      <label for="delete-confirm-password" class="app-field-label">
+        <ion-icon name="lock-closed-outline"></ion-icon>
+        <span>Confirm Password</span>
+        <span class="app-req-mark" aria-hidden="true">*</span>
+
+        @if (isPasswordConfirmed()) {
+          <span class="app-field-hint is-met">
+            <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+            <span>Matched</span>
+          </span>
+        }
+      </label>
+
+      <div class="app-input-wrap">
+        <input
+          id="delete-confirm-password"
+          [type]="visible.confirmPassword ? 'text' : 'password'"
+          class="app-input"
+          [class.is-invalid]="fieldErr.confirmPassword"
+          [attr.aria-invalid]="fieldErr.confirmPassword ? 'true' : null"
+          [attr.aria-describedby]="fieldErr.confirmPassword ? 'delete-confirm-password-error' : null"
+          placeholder="Re-enter current password"
+          autocomplete="current-password"
+          [value]="values.confirmPassword"
+          [disabled]="submitting"
+          (input)="onInput(fields.confirmPassword, $event)"
+          (blur)="markTouched(fields.confirmPassword)"
+          required
+        />
+
+        <button
+          type="button"
+          class="app-input-action"
+          [title]="visible.confirmPassword ? 'Hide password' : 'Show password'"
+          [attr.aria-label]="visible.confirmPassword ? 'Hide confirm password' : 'Show confirm password'"
+          [attr.aria-pressed]="visible.confirmPassword"
+          [disabled]="submitting"
+          (click)="toggleVisibility(fields.confirmPassword)"
         >
-      </ion-input>
+          <ion-icon [name]="visible.confirmPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
+        </button>
+      </div>
 
-      @if (!passwordsMatch()) {
-        <ion-text class="ion-margin-start" color="danger">
-          <small>The passwords don't match</small>
-        </ion-text>
+      @if (fieldErr.confirmPassword) {
+        <span id="delete-confirm-password-error" class="app-field-error" role="alert">{{ fieldErr.confirmPassword }}</span>
       }
-    </ion-row>
+    </div>
+  </div>
 
-    <ion-row class="ion-justify-content-center">
-      <ion-button fill="outline" color="danger" (click)="onSubmit()">
-        Delete Account
-      </ion-button>
-    </ion-row>
-
-  </ion-list>
-</div>
+  <!-- Form Actions -->
+  <div class="app-form-actions">
+    <button
+      type="submit"
+      class="btn-danger-subtle"
+      [disabled]="!canSubmit()"
+    >
+      <ion-icon name="trash-outline" class="text-base"></ion-icon>
+      <span>Delete account</span>
+    </button>
+  </div>
+</form>

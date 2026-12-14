@@ -1,124 +1,105 @@
-import { Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, untracked } from '@angular/core';
-import { IonButton, IonIcon, IonSpinner, IonText } from "@ionic/angular/standalone";
-import { addIcons } from 'ionicons';
-import { caretBackCircleOutline, caretForwardCircleOutline } from 'ionicons/icons';
-import { ApexAxisChartSeries, ApexChart, ApexDataLabels, ApexStroke, ApexTheme, ApexXAxis, ApexYAxis, NgApexchartsModule } from "ng-apexcharts";
-import { APP, CALENDAR } from 'src/app/constants/constants';
-import { HabitState } from 'src/app/states/habit.state';
+import { ChangeDetectionStrategy, Component, computed, effect, signal, untracked } from '@angular/core';
+import { IonIcon, IonSpinner } from '@ionic/angular/standalone';
+import { ApexAxisChartSeries } from 'apexcharts';
+import { BaseHabitChart } from 'src/app/classes/chart/base.habit.chart';
+import { HelpTooltipComponent } from 'src/app/components/help.tooltip/help.tooltip.component';
+import { CALENDAR } from 'src/app/constants/constants';
+import { LongPressDirective } from 'src/app/directives/long.press.directive';
 import { getMonthlyProgressKey } from 'src/app/utils/helpers';
 
-export type ChartOptions = {
-  series: ApexAxisChartSeries;
-  chart: ApexChart;
-  xaxis: ApexXAxis;
-  yaxis: ApexYAxis;
-  theme: ApexTheme;
-  stroke: ApexStroke;
-  dataLabels: ApexDataLabels;
-}
+const MONTH_LABELS = CALENDAR.MONTH_NAMES.map(name => name.slice(0, 3));
 
 @Component({
   selector: 'app-chart-month-progress',
   standalone: true,
-  imports: [IonSpinner,
-    IonText, IonIcon, IonButton, NgApexchartsModule
-  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IonSpinner, IonIcon, LongPressDirective, HelpTooltipComponent],
   templateUrl: './chart.month.progress.component.html',
-  styleUrls: ['./chart.month.progress.component.scss']
+  styleUrls: ['./chart.month.progress.component.scss'],
 })
-export class ChartMonthProgressComponent implements OnInit {
+export class ChartMonthProgressComponent extends BaseHabitChart {
 
-  public readonly habitState = inject(HabitState);
-  private readonly elementRef = inject(ElementRef);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly thisYear = new Date().getFullYear();
+  private readonly thisMonth = new Date().getMonth();
 
-  readonly monthNames = CALENDAR.MONTH_NAMES;
-  currentYear = signal<number>(new Date().getFullYear());
+  readonly currentYear = signal<number>(this.thisYear);
+  readonly isCurrentYear = computed<boolean>(() => this.currentYear() === this.thisYear);
+  readonly chartCategories = signal<string[]>(MONTH_LABELS).asReadonly();
 
-  chartSeries = computed<ApexAxisChartSeries>(() => {
-    const habits = this.habitState.habits();
-    const stats = this.habitState.habitProgressMonthly();
-    const year = this.currentYear();
+  override readonly currentMarkerLabel = computed<string | null>(() =>
+    this.isCurrentYear() ? MONTH_LABELS[this.thisMonth] : null
+  );
 
-    if (!habits || habits.length === 0) return [];
-
-    const statsMap = new Map<string, number>();
-
-    stats.forEach(s => {
-      const key = getMonthlyProgressKey(s.year, s.month, s.habitId);
-      statsMap.set(key, s.totalTimesPerformed);
-    })
-
-    return habits.map(habit => {
-      const data = this.monthNames.map((_, index) => {
-        const month = index + 1;
-        const key = getMonthlyProgressKey(year, month, habit.id);
-        return statsMap.get(key) ?? 0;
-      });
-
-      return { name: habit.name, data: data }
-    });
+  override readonly forecastCount = computed<number>(() => {
+    if (!this.isCurrentYear() || this.thisMonth === 0) return 0;
+    return MONTH_LABELS.length - this.thisMonth;
   });
 
-  public readonly chartOptions : Partial<ChartOptions> = {
-    chart: {
-      type: 'line',
-      height: 350,
-      background: 'transparent',
-      toolbar: { show: true, tools: { zoom: true, pan: true, reset: true }}
-    },
-    theme: { mode: 'dark', palette: 'palette1' },
-    stroke: { curve: 'smooth', width: 3 },
-    dataLabels: { enabled: true },
-    xaxis: { categories: this.monthNames },
-    yaxis: { min: 0 }
-  };
+  private readonly hasHabits = computed<boolean>(() => this.habitState.habits().length > 0);
+
+  private readonly yearStats = computed(() => {
+    const year = this.currentYear();
+    return this.habitState.habitProgressMonthly().filter(stat => stat.year === year);
+  });
+
+  readonly hasYearData = computed<boolean>(() =>
+    this.yearStats().some(stat => stat.totalTimesPerformed > 0)
+  );
+
+  readonly hasChartData = computed<boolean>(() => this.hasHabits() && this.hasYearData());
+
+  readonly chartSeries = computed<ApexAxisChartSeries>(() => {
+    const habits = this.habitState.habits();
+    if (habits.length === 0) return [];
+
+    const year = this.currentYear();
+    const isCurrentYear = this.isCurrentYear();
+    const statsMap = new Map<string, number>();
+
+    for (const stat of this.yearStats()) {
+      statsMap.set(
+        getMonthlyProgressKey(stat.year, stat.month, stat.habitId),
+        stat.totalTimesPerformed
+      );
+    }
+
+    return habits.map(habit => ({
+      name: habit.name,
+      data: MONTH_LABELS.map((_, index) => {
+        if (isCurrentYear && index > this.thisMonth) return null;
+        return statsMap.get(getMonthlyProgressKey(year, index + 1, habit.id)) ?? 0;
+      }),
+    }));
+  });
 
   constructor() {
-    addIcons({ caretBackCircleOutline, caretForwardCircleOutline });
+    super();
 
     effect(() => {
-      const habits = this.habitState.habits();
+      if (!this.hasHabits()) return;
       const year = this.currentYear();
 
-      if (habits.length > 0) {
-        untracked(() => {
-
-          if (!this.isYearLoad(year)) {
-            const habitIds = this.getHabitsIds();
-            this.habitState.loadHabitProgressMonthly([year - 1, year], habitIds);
-          }
-        });
-      }
-    });
-  }
-
-  ngOnInit(): void {
-    this.setupChartResizeObserver();
-  }
-
-  changeYear(offset : number) {
-    this.currentYear.update(y => y + offset);
-  }
-
-  private getHabitsIds() : number[] {
-    return untracked(() => this.habitState.habits().map(h => h.id));
-  }
-
-  private isYearLoad(year : number) {
-    return untracked(() => this.habitState.habitProgressMonthly().some(r => r.year === year));
-  }
-
-  private setupChartResizeObserver() {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          setTimeout(() => window.dispatchEvent(new Event(APP.RESIZE)), APP.TIME_RESIZE);
-        }
+      untracked(() => {
+        this.habitState.loadHabitProgressMonthly([year - 1, year]);
       });
     });
+  }
 
-    observer.observe(this.elementRef.nativeElement);
-    this.destroyRef.onDestroy(() => observer.disconnect());
+  changeYear(offset: number): void {
+    this.setYear(this.currentYear() + offset);
+  }
+
+  goToCurrentYear(): void {
+    this.setYear(this.thisYear);
+  }
+
+  override reloadData(): void {
+    this.habitState.loadHabitProgressMonthly([this.currentYear()], { force: true });
+  }
+
+  private setYear(year: number): void {
+    if (year === this.currentYear() || year > this.thisYear) return;
+    this.resetZoom();
+    this.currentYear.set(year);
   }
 }
