@@ -1,39 +1,42 @@
 # Appbito Frontend Client - Version 2
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)
-![Angular](https://img.shields.io/badge/Angular-19-DD0031?style=for-the-badge&logo=angular&logoColor=white)
+![Version](https://img.shields.io/badge/Version-2.1.0-F43F5E?style=for-the-badge)
+![Angular](https://img.shields.io/badge/Angular-21%2B-DD0031?style=for-the-badge&logo=angular&logoColor=white)
 ![Ionic](https://img.shields.io/badge/Ionic-8-3880FF?style=for-the-badge&logo=ionic&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 ![Capacitor](https://img.shields.io/badge/Capacitor-Ready-119EFF?style=for-the-badge&logo=capacitor&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 
-The official frontend client for the Appbito platform. Built primarily as an interface to consume and showcase the capabilities of the [Appbito Spring Boot API](https://github.com/JozRamirez10/Appbito-Backend), this project delivers a hybrid mobile experience. It leverages modern Angular paradigms to ensure a highly reactive, scalable, and secure user experience.
+The official frontend client for the Appbito platform. Built as a hybrid mobile and web interface to consume and showcase the capabilities of the [Appbito Spring Boot API](https://github.com/JozRamirez10/Appbito-Backend), this project leverages modern Angular paradigms and a custom dark design system to deliver a fast, reactive, and native-feeling habit-tracking experience.
 
 ## 🏗️ Architecture & Tech Stack
 
-*   **Framework:** Angular 19 (Standalone Components)
-*   **UI Library:** Ionic Framework 8
-*   **Styling:** Tailwind CSS & SCSS
-*   **Mobile Runtime:** Capacitor (Android / iOS support)
-*   **Data Visualization:** ApexCharts
+* **Framework:** Angular 21+ (Standalone Components, Signals & Built-in Control Flow)
+* **UI Library:** Ionic Framework 8 (Standalone)
+* **Styling:** Tailwind CSS 3.4 & Custom SCSS Design System (`global.scss`)
+* **Mobile Runtime:** Capacitor (Android / iOS support with Native Haptics & Safe Area)
+* **Data Visualization:** ApexCharts (Custom `BaseHabitChart` engine)
 
 ### ⚡ Engineering Highlights
-*   **Reactive State Management:** Fully migrated to **Angular Signals** for state handling (`HabitState`, `UserState`). This architecture provides surgical DOM updates, eliminates complex RxJS boilerplate, and prevents race conditions during asynchronous data fetching.
-*   **Hybrid Secure Storage:** A multi-layered JWT management system that combines in-memory RAM caching (for instant HTTP Interceptor access) with native Capacitor Preferences (for persistent local storage), ensuring seamless and secure mobile sessions.
-*   **Smart Network Routing:** Environment configurations automatically detect the runtime platform (Web vs. Native Android Emulator) to route API calls accurately without manual intervention.
+* **Reactive State Management & Optimistic UI:** Built on **Angular Signals** (`HabitState`, `UserState`) with $O(1)$ `Map`-based indexing, period caching, and optimistic updates (`HabitProgressActionService`) for instant visual feedback when toggling habits across Daily, Weekly, and Monthly views.
+* **Unified Signal-Based Forms:** Generic `BaseForm` and `AuthForm` base classes paired with centralized validators (`form.validators.ts`) for consistent client-side validation, password visibility controls, and structured backend error mapping.
+* **Custom Analytics & Interactive Charts:** Direct ApexCharts integration via `BaseHabitChart`, featuring zoom/pan navigation, blended per-habit color tokens, custom tooltips with month-over-month deltas, and interactive legend filtering with long-press habit isolation.
+* **Hybrid Secure Storage:** A multi-layered JWT management system combining in-memory RAM caching (for instant HTTP Interceptor access) with native Capacitor Preferences and silent Mutex token rotation.
+* **Native Mobile Experience:** Custom `appLongPress` directive with `@capacitor/haptics` tactile feedback, dynamic `capacitor-plugin-safe-area` CSS variables, and automatic Web vs. Android Emulator API routing.
 
-> **Note on Testing & Scope:** As the core business logic, E2E workflows, and security layers are heavily enforced on the Spring Boot Backend (featuring 100% JaCoCo coverage and static analysis), this frontend repository currently prioritizes rapid UI/UX iteration, state management design, and API integration over frontend-specific unit testing.
+> **Note on Testing & Scope:** As the core business logic, E2E workflows, and security layers are heavily enforced on the Spring Boot Backend (featuring 100% JaCoCo coverage and static analysis), this frontend repository prioritizes rapid UI/UX iteration, reactive state architecture, and API integration over frontend-specific unit testing.
 
 ---
 
-## 📱 User Interface (Current Version)
+## 📱 User Interface
 
-> **🚧 UI Refactoring in Progress:** The interface shown below represents the current functional version. The UI is currently undergoing a complete redesign using **Tailwind CSS** to enhance the mobile layout, typography, and overall UX. These screenshots will be updated once the new design system is merged.
+Designed around a unified dark theme with per-habit color accents, responsive desktop/mobile layouts, and interactive progress tracking across daily, weekly, and monthly views.
 
 | Daily Habits | Habit Details | User Profile |
 | :---: | :---: | :---: |
-| <img src="resources/screenshots/daily-habits-legacy.png" width="250" alt="Daily Habits View"> | <img src="resources/screenshots/habit-detail-legacy.png" width="250" alt="Habit Tracking View"> | <img src="resources/screenshots/profile-legacy.png" width="250" alt="User Profile View"> |
+| <img src="resources/screenshots/daily-habits.png" width="250" alt="Daily Habits Dashboard"> | <img src="resources/screenshots/habit-detail.png" width="250" alt="Habit Details and Monthly Calendar"> | <img src="resources/screenshots/profile.png" width="250" alt="User Profile View"> |
 
 ---
 
@@ -42,24 +45,27 @@ The official frontend client for the Appbito platform. Built primarily as an int
 ```text
 appbito-frontend/
 ├── android/                  # Native Android project (Generated by Capacitor)
-├── resources/                # App icons and splash screens
+├── resources/                # App icons, splash screens, and UI screenshots
 ├── src/
 │   ├── app/
-│   │   ├── classes/          # Base classes for component inheritance
-│   │   ├── components/       # Standalone UI components (Daily Habits, Forms, etc.)
-│   │   ├── constants/        # Centralized API routes, magic strings, and settings
-│   │   ├── enums/            # TypeScript enumerations (e.g., Modal Actions)
+│   │   ├── classes/          # Base classes (BaseHabitChart, BaseForm, AuthForm, BaseViewRefresh)
+│   │   ├── components/       # Standalone UI components (Dashboard, Calendars, Charts, Forms, Profile)
+│   │   ├── constants/        # Centralized API routes, validation rules, theme tokens, and UI hints
+│   │   ├── directives/       # Custom attribute directives (LongPressDirective with native haptics)
+│   │   ├── enums/            # TypeScript enumerations (DaysOfWeek, ModalActions, MonthStatus, etc.)
 │   │   ├── guards/           # Angular Route Guards (Auth protection)
-│   │   ├── interceptors/     # HTTP Interceptors (JWT injection, Error handling)
-│   │   ├── models/           # DTOs and internal state interfaces
-│   │   ├── services/         # Pure HTTP DAOs, Modals, and Auth Services
-│   │   ├── states/           # Signal-based reactive state managers
-│   │   └── utils/            # Helper functions and UI utilities
-│   ├── assets/               # Static assets (images, global icons)
+│   │   ├── interceptors/     # HTTP Interceptors (JWT injection, silent refresh, error handling)
+│   │   ├── models/           # DTOs, view models, and internal state interfaces
+│   │   ├── services/         # HTTP services, AuthService, ModalService, and HabitProgressActionService
+│   │   ├── states/           # Signal-based reactive state managers (HabitState, UserState)
+│   │   └── utils/            # Theme reader, chart tooltips, color blending, validators, and helpers
+│   ├── assets/               # Static assets (default avatars, global icons)
 │   ├── environments/         # Environment configurations (Dev/Prod)
-│   └── theme/                # Global Ionic variables and styling
+│   ├── theme/                # Ionic theme variables
+│   └── global.scss           # Centralized design tokens, Ionic overlay styles, and shared UI classes
 ├── tailwind.config.js        # Utility-first styling configuration
 ├── capacitor.config.ts       # Native bridge configuration
+├── Dockerfile                # Multi-stage production build (Node 22 Alpine + Nginx)
 └── README.md
 ```
 
@@ -68,34 +74,34 @@ appbito-frontend/
 ## 🚀 Getting Started
 
 ### Prerequisites
-*   Node.js (v20+)
-*   Angular CLI (`npm install -g @angular/cli`)
-*   Ionic CLI (`npm install -g @ionic/cli`)
-*   *Required:* The [Appbito Backend API](https://github.com/JozRamirez10/Appbito-Backend) must be running locally or remotely.
+* Node.js (`v22.22.3+` or `v24.15.0+`)
+* Angular CLI (`npm install -g @angular/cli`)
+* Ionic CLI (`npm install -g @ionic/cli`)
+* *Required:* The [Appbito Backend API](https://github.com/JozRamirez10/Appbito-Backend) must be running locally or remotely.
 
 ### Environment Setup
 
-The application uses smart environment routing to detect whether you are running it in a web browser or inside a native mobile emulator.
+The application uses smart environment routing to detect whether it is running in a web browser or inside a native mobile runtime.
 
 **Development Environment (`src/environments/environment.ts`):**
-By default, the app uses `Capacitor.isNativePlatform()` to route API requests.
-*   If running in a web browser, it targets `http://localhost:8080`.
-*   If running on an Android Emulator, it targets `[http://10.0.2.2:8080](http://10.0.2.2:8080)` (the Android alias for the host machine's localhost).
+By default, the app uses `Capacitor.isNativePlatform()` to route API requests:
+* **Web browser:** targets `http://localhost:8080`.
+* **Android Emulator:** targets `http://10.0.2.2:8080` (the Android alias for the host machine's `localhost`).
 
 **Production Environment (`src/environments/environment.prod.ts`):**
 Before building for production, update this file with your deployed Spring Boot API URL:
 ```typescript
 export const environment = {
-    production: true,
-    apiUrl: 'https://api.yourdomain.com'
-}
+  production: true,
+  apiUrl: '[https://api.yourdomain.com](https://api.yourdomain.com)',
+};
 ```
 
 ### Installation & Execution
 
 **1. Clone and Install:**
 ```bash
-git clone https://github.com/JozRamirez10/Appbito-Frontend.git
+git clone [https://github.com/JozRamirez10/Appbito-Frontend.git](https://github.com/JozRamirez10/Appbito-Frontend.git)
 cd Appbito-Frontend
 npm install
 ```
@@ -107,30 +113,28 @@ ionic serve
 
 **3. Run on Native Android (Capacitor):**
 ```bash
-# Compile the Angular web assets
-ionic build
+# Build web assets and sync native plugins (Haptics, Safe Area, Preferences)
+ionic cap sync android
 
-# Sync assets to the native Android project
-npx cap sync android
-
-# Open Android Studio to build the APK / run the emulator
-npx cap open android
+# Open Android Studio to build the APK or run on an emulator/device
+ionic cap open android
 ```
+
 ---
 
 ## 🐳 Docker Deployment
 
-This project includes a multi-stage optimized `Dockerfile` (Node.js for building and Nginx for serving) ready for ARM64 architectures and Zero Trust networks.
+This project includes a multi-stage `Dockerfile` (`node:22-alpine` for building and `nginx:stable-alpine` for serving) compatible with both `linux/amd64` and `linux/arm64` architectures.
 
 ### Build the image locally
-Make sure you are in the project's root directory and run:
+From the project's root directory, run:
 
 ```bash
 docker build -t appbito-frontend:latest .
 ```
 
 ### Test the image locally
-You can spin up a test container exposing port 8080:
+Spin up a container exposing port `8080`:
 
 ```bash
 docker run -d -p 8080:80 --name frontend-test appbito-frontend:latest
@@ -148,6 +152,6 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 
 ## 🤝 Contributing
 1. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-2. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+2. Commit your Changes (`git commit -m 'feat: add AmazingFeature'`)
 3. Push to the Branch (`git push origin feature/AmazingFeature`)
 4. Open a Pull Request.
